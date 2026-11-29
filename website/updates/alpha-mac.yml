@@ -1,26 +1,26 @@
-version: 1.0.0-beta.9
+version: 1.0.0-beta.10
 files:
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.zip
-    sha512: zCp0Mxu97BvV3TyvDXP3zT+01fMVCtgWyq/JqzmCRb5SRtwOIbn8fdYsLT6xeJRKbzsjHmxrpb1JjHAFA0CD9w==
-    size: 123515306
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.zip
-    sha512: d6SHVFESyQIGu47Cxy7h0tUedH7FzZ2JXURKpZcJ/zUj8m5Lxq9ZgReplPOctCC7m7ecfw7bVtlksYNQEhYHbQ==
-    size: 117596961
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.zip
-    sha512: d6SHVFESyQIGu47Cxy7h0tUedH7FzZ2JXURKpZcJ/zUj8m5Lxq9ZgReplPOctCC7m7ecfw7bVtlksYNQEhYHbQ==
-    size: 117596961
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.dmg
-    sha512: akYg3J9rmhNN0npRoXnpqG48OdmMVulcdfX7avBGbVgRI0WEwOKmz3OYUZq56tHtAXf0FGPKaDRTQnkQTSWKXg==
-    size: 116138882
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.dmg
-    sha512: akYg3J9rmhNN0npRoXnpqG48OdmMVulcdfX7avBGbVgRI0WEwOKmz3OYUZq56tHtAXf0FGPKaDRTQnkQTSWKXg==
-    size: 116138882
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.dmg
-    sha512: 76qhXbM/FrAZ7Yf/S0VYbWUzY96i760kTOsOm5hM4vVvl7QoKBq0tql/vDCdi1Wk442v1+XkhVQBaaRaMk9rBA==
-    size: 111328750
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.dmg
-    sha512: 76qhXbM/FrAZ7Yf/S0VYbWUzY96i760kTOsOm5hM4vVvl7QoKBq0tql/vDCdi1Wk442v1+XkhVQBaaRaMk9rBA==
-    size: 111328750
-path: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.zip
-sha512: zCp0Mxu97BvV3TyvDXP3zT+01fMVCtgWyq/JqzmCRb5SRtwOIbn8fdYsLT6xeJRKbzsjHmxrpb1JjHAFA0CD9w==
-releaseDate: '2026-11-16T11:09:29.359Z'
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.zip
+    sha512: vYVUwAOsTSeyed61XY3A/b8+ogFCnvgch+N3NsmwrhS9ZBfJbzmsqDRoykvcq46wLFJqUvjmA1CKoELioC6/7g==
+    size: 123534605
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.zip
+    sha512: SCwUwFDfACqWyimQH4DFJhB0h/KG3bt2xb0eOYprx6cUB4lROmDoZR2Y7uoZPptPuOKyd+ycp7hKCY3PGmMsvQ==
+    size: 117616262
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.zip
+    sha512: SCwUwFDfACqWyimQH4DFJhB0h/KG3bt2xb0eOYprx6cUB4lROmDoZR2Y7uoZPptPuOKyd+ycp7hKCY3PGmMsvQ==
+    size: 117616262
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.dmg
+    sha512: aE/VR18wdempaAhkkdO1wQ7KyWAqz4rwKFdYdXv8b/v+p4V8gInLu7q1wT870kpma9KHLmaVRw75HInf1H0XyA==
+    size: 116228390
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.dmg
+    sha512: aE/VR18wdempaAhkkdO1wQ7KyWAqz4rwKFdYdXv8b/v+p4V8gInLu7q1wT870kpma9KHLmaVRw75HInf1H0XyA==
+    size: 116228390
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.dmg
+    sha512: IoNBWPvNq39YgrSsWFkX4LHtarLg3HaJ0bcV2126BWuQTQJqAMejIJc1bOh6sLeyzMu6QBUaHen+HEcKKkiUAA==
+    size: 111404474
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.dmg
+    sha512: IoNBWPvNq39YgrSsWFkX4LHtarLg3HaJ0bcV2126BWuQTQJqAMejIJc1bOh6sLeyzMu6QBUaHen+HEcKKkiUAA==
+    size: 111404474
+path: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.zip
+sha512: vYVUwAOsTSeyed61XY3A/b8+ogFCnvgch+N3NsmwrhS9ZBfJbzmsqDRoykvcq46wLFJqUvjmA1CKoELioC6/7g==
+releaseDate: '2026-11-29T16:47:15.345Z'

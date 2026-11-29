@@ -1,75 +1,75 @@
 {
   "schema": 1,
-  "generated": "2026-11-16T11:23:14Z",
+  "generated": "2026-11-29T18:14:54Z",
   "latest": {
-    "version": "1.0.0-beta.9",
-    "tag": "v1.0.0-beta.9",
+    "version": "1.0.0-beta.10",
+    "tag": "v1.0.0-beta.10",
     "prerelease": true,
-    "date": "2026-11-16T11:23:14Z",
-    "source": "https://github.com/fynndose/gusset-pattern-drafter/archive/refs/tags/v1.0.0-beta.9.zip",
+    "date": "2026-11-29T18:14:54Z",
+    "source": "https://github.com/fynndose/gusset-pattern-drafter/archive/refs/tags/v1.0.0-beta.10.zip",
     "files": [
       {
         "os": "linux",
         "kind": "appimage",
         "arch": "x64",
-        "name": "Gusset-1.0.0-beta.9-linux-x86_64.AppImage",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-linux-x86_64.AppImage",
-        "size": 101134117,
-        "sha256": "89a05db6f7062b86fe8f819fab6b67f92e312ea8b3492c6e6638cc8a39a7e178"
+        "name": "Gusset-1.0.0-beta.10-linux-x86_64.AppImage",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-linux-x86_64.AppImage",
+        "size": 101150524,
+        "sha256": "9d945f984174572831421b13f3fd28d95ed29488b1592fe44fcfb73d84558043"
       },
       {
         "os": "mac",
         "kind": "dmg",
         "arch": "arm64",
-        "name": "Gusset-1.0.0-beta.9-mac-arm64.dmg",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.dmg",
-        "size": 111328750,
-        "sha256": "0c5e80e7a42eedf24fac91a9f2d7a639b71d9c801263b9d5d9fd26e774f23c32"
+        "name": "Gusset-1.0.0-beta.10-mac-arm64.dmg",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.dmg",
+        "size": 111404474,
+        "sha256": "a01cd195676777f2413b6340ddc859f7abddcfb09b7bf4e47a429d360982823b"
       },
       {
         "os": "mac",
         "kind": "zip",
         "arch": "arm64",
-        "name": "Gusset-1.0.0-beta.9-mac-arm64.zip",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-arm64.zip",
-        "size": 117596961,
-        "sha256": "aab7d864e314b6e369581856daf63af43ca360f9a33ace4658925331addef25c"
+        "name": "Gusset-1.0.0-beta.10-mac-arm64.zip",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-arm64.zip",
+        "size": 117616262,
+        "sha256": "73a86e01ff30661bd51358f15fdab592db8866a16c526d31aaf831058e5d5893"
       },
       {
         "os": "mac",
         "kind": "dmg",
         "arch": "x64",
-        "name": "Gusset-1.0.0-beta.9-mac-x64.dmg",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.dmg",
-        "size": 116138882,
-        "sha256": "b61ccf8a2a16fd671732466ea30c4d3adb90ba3fa64f50ca96470400cda2642f"
+        "name": "Gusset-1.0.0-beta.10-mac-x64.dmg",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.dmg",
+        "size": 116228390,
+        "sha256": "8b07da1f702a5a62bd499105d6426d85345749bf8a4200ae51fadf12df0eb0f5"
       },
       {
         "os": "mac",
         "kind": "zip",
         "arch": "x64",
-        "name": "Gusset-1.0.0-beta.9-mac-x64.zip",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-mac-x64.zip",
-        "size": 123515306,
-        "sha256": "3b085f2edfa788b022cea2fd4a12d9ba1de8f69502340104c153ffd5acb379c0"
+        "name": "Gusset-1.0.0-beta.10-mac-x64.zip",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-mac-x64.zip",
+        "size": 123534605,
+        "sha256": "2ed8690cc9ea7dee70995b3c701d7f41205a3bec63daa2ae5d514cb3c3b0e309"
       },
       {
         "os": "windows",
         "kind": "portable",
         "arch": "x64",
-        "name": "Gusset-1.0.0-beta.9-win-x64-portable.exe",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-win-x64-portable.exe",
-        "size": 104216377,
-        "sha256": "a871ec4738f6c82fc9a5a4c9631a5b8dcabe86c067980b0e6f204870e530b1fc"
+        "name": "Gusset-1.0.0-beta.10-win-x64-portable.exe",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-win-x64-portable.exe",
+        "size": 104231356,
+        "sha256": "93db0e7db4b999133ebf79972014d5553d162b582055845199aeb85d16e66eea"
       },
       {
         "os": "windows",
         "kind": "installer",
         "arch": "x64",
-        "name": "Gusset-1.0.0-beta.9-win-x64-setup.exe",
-        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-win-x64-setup.exe",
-        "size": 114831771,
-        "sha256": "aa03f0cdbfc09cbb1160d629c09246fc3c033fcc96b3dc66259a4b90ff0bf0e6"
+        "name": "Gusset-1.0.0-beta.10-win-x64-setup.exe",
+        "url": "https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-win-x64-setup.exe",
+        "size": 114848048,
+        "sha256": "12cd1b5a1afeccda9353bb707cc11ce7afd45890bf0dc97abef0ce75ddb6f3dc"
       }
     ]
   },

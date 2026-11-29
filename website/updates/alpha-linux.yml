@@ -1,9 +1,9 @@
-version: 1.0.0-beta.9
+version: 1.0.0-beta.10
 files:
-  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-linux-x86_64.AppImage
-    sha512: ElJF8+Id1guwcvmxzdnZI3VXZRvyszJPC6M2WmWJGrjOGtZ6r7QfxZiJcjQLqauXz/lcoT8aiB4bxA6I9g3lDw==
-    size: 101134117
-    blockMapSize: 106297
-path: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.9/Gusset-1.0.0-beta.9-linux-x86_64.AppImage
-sha512: ElJF8+Id1guwcvmxzdnZI3VXZRvyszJPC6M2WmWJGrjOGtZ6r7QfxZiJcjQLqauXz/lcoT8aiB4bxA6I9g3lDw==
-releaseDate: '2026-11-16T10:44:13.205Z'
+  - url: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-linux-x86_64.AppImage
+    sha512: gsPms61u9S6dt/JjDSgzUA0lcgsKGCdc8S50ImcfrmmalPubOaB81kg+eKB+TBl6J8tfgWA1TO+EBQVAVUoRYw==
+    size: 101150524
+    blockMapSize: 106320
+path: https://github.com/fynndose/gusset-pattern-drafter/releases/download/v1.0.0-beta.10/Gusset-1.0.0-beta.10-linux-x86_64.AppImage
+sha512: gsPms61u9S6dt/JjDSgzUA0lcgsKGCdc8S50ImcfrmmalPubOaB81kg+eKB+TBl6J8tfgWA1TO+EBQVAVUoRYw==
+releaseDate: '2026-11-29T16:17:02.119Z'
