@@ -118,7 +118,7 @@ function declIndex(src) {
    working when the code underneath is split into more helpers. A name passed in
    `globals` is the test's stand-in and is never taken from the script. */
 function load(names, globals = {}) {
-  globals = { ZPRJ: require("../zprj-import.js"), ...globals };      // the curve every curve-point curve is drawn with
+  globals = { ZPRJ: require("../zprj-import.js"), SAFE_HTML: require("../safe-html.js"), ...globals };      // the curve every curve-point curve is drawn with
   const src = appSource(), idx = declIndex(src), g = new Set(Object.keys(globals));
   const parts = new Map(), queue = names.map(n => [n, true]);
   while (queue.length) {

@@ -2386,8 +2386,8 @@ function saveState(k, why) {
 function autosaveDetails() {
   const why = document.getElementById("s-save").title || "The autosave could not be written.";
   askModal("Autosave failed", esc(why) + "<br><br>Your work is still open here, but it is not kept for recovery until the autosave works again. " +
-    "Use File ▸ Save (" + keyOf("save") + ") to keep it in a file.",
-    [{ k: "save", n: "Save to a File…", primary: true, f: () => saveDoc(false) }, { k: "close", n: "Close", esc: true, f: () => {} }]);
+    "Use File ▸ Save (" + esc(keyOf("save")) + ") to keep it in a file.",
+    [{ k: "save", n: "Save to a File…", primary: true, f: () => saveDoc(false) }, { k: "close", n: "Close", esc: true, f: () => {} }], { readonly: true });
 }
 /* JSON with every object's keys in alphabetical order: the same content gives the same text, however the objects
    came to be (a pattern made in this session and the same one read from a file list their keys in different orders).
@@ -3062,8 +3062,8 @@ function buildRail() {
           row.className = "fly-row" + (t.off ? " off" : "");
           row.dataset.id = t.id;
           row.innerHTML = '<img src="' + (ICON[t.id] || "") + '" alt="">' +
-            '<span class="fn">' + t.n + '</span>' + ((t.st === "unbuilt" || t.st === "later") ? '<span class="nb">not built</span>' : '') +
-            '<span class="fk">' + (t.key || "") + '</span>';
+            '<span class="fn">' + esc(t.n) + '</span>' + ((t.st === "unbuilt" || t.st === "later") ? '<span class="nb">not built</span>' : '') +
+            '<span class="fk">' + esc(t.key || "") + '</span>';
           row.title = toolTitle(t);
           row.onpointerdown = (e) => e.stopPropagation();
           row.onclick = (e) => { e.stopPropagation(); closeFlyouts(); pick(gi, t); };
@@ -3268,9 +3268,9 @@ function groupToolsDialog(win) {
 function gtRender() {
   const hide = new Set(GT.set.hide), later = featureOn("later");
   const row = (id, si, ti) => { const t = TOOLS[id], h = hide.has(id);
-    return '<div class="gt-row' + (h ? " gt-hid" : "") + (t.off ? " gt-off" : "") + '" data-id="' + id + '" data-s="' + si + '" data-t="' + ti + '" title="Drag to move it' + (ti === 0 ? " (the first tool of a slot is the one it shows)" : "") + '">' +
+    return '<div class="gt-row' + (h ? " gt-hid" : "") + (t.off ? " gt-off" : "") + '" data-id="' + esc(id) + '" data-s="' + esc(si) + '" data-t="' + esc(ti) + '" title="Drag to move it' + (ti === 0 ? " (the first tool of a slot is the one it shows)" : "") + '">' +
       '<img src="' + (ICON[id] || "") + '" alt=""><span class="fn">' + esc(t.n) + (t.off ? ' <i>(not built yet)</i>' : '') + (h ? ' <i>(hidden)</i>' : '') + '</span>' +
-      '<button type="button" class="gt-eye" data-eye="' + id + '" title="' + (h ? "Show it on the toolbar" : "Hide it from the toolbar (its key and menu row stay)") + '">' + (h ? "◌" : "◉") + '</button></div>'; };
+      '<button type="button" class="gt-eye" data-eye="' + esc(id) + '" title="' + (h ? "Show it on the toolbar" : "Hide it from the toolbar (its key and menu row stay)") + '">' + (h ? "◌" : "◉") + '</button></div>'; };
   // a tool kept off the toolbars anyway (out of this stage's scope, or not built while the switch is off) is not listed
   const listed = (id) => (!TOOLS[id].later || later) && (S.ui.unbuilt || !TOOLS[id].off);
   const slots = GT.set[GT.win];
@@ -3285,9 +3285,9 @@ function gtRender() {
   dlg.innerHTML = '<div class="dt">Group Tools</div><div class="db">' +
     '<div class="df gt-head"><span class="hint">Drag a tool within its slot, onto another slot, or into a gap between slots for a slot of its own. The first tool of a slot is the one the toolbar shows.</span>' +
     '<span class="gt-wins">' + ["2D", "3D"].map(w => '<button type="button" class="btn' + (GT.win === w ? " pri" : "") + '" data-win="' + w + '" aria-pressed="' + (GT.win === w) + '">' + (GT.win === w ? "✓ " : "") + w + ' Toolbar</button>').join("") + '</span></div>' +
-    '<div class="gt-list">' + html + '</div>' +
+    '<div class="gt-list">' + html + '</div></div>' +
     '<div class="da"><button type="button" class="btn" id="gt-open">Open…</button><button type="button" class="btn" id="gt-save">Save…</button><span style="flex:1"></span>' +
-    '<button type="button" class="btn pri" id="gt-ok">OK</button><button type="button" class="btn" id="gt-x">Cancel</button></div></div>';
+    '<button type="button" class="btn pri" id="gt-ok">OK</button><button type="button" class="btn" id="gt-x">Cancel</button></div>';
   dlg.querySelectorAll("[data-win]").forEach(b => b.onclick = () => { GT.win = b.dataset.win; gtRender(); });
   dlg.querySelectorAll("[data-eye]").forEach(b => { b.onpointerdown = (e) => e.stopPropagation(); b.onclick = () => { const id = b.dataset.eye; GT.set = toolSetHide(GT.set, id, !GT.set.hide.includes(id)); gtRender(); }; });
   dlg.querySelector("#gt-ok").onclick = () => { const set = GT.set; hideDlg(); toolSetPut(set); toast("Toolbar tools set"); };
@@ -6463,7 +6463,7 @@ function imgEl(id) {
   if (!e) {
     const im = (S.images || []).find(x => x.id === id);
     if (!im) return null;
-    e = new Image(); e.onload = () => { draw(); if (typeof garmentChanged === "function") garmentChanged(); }; e.src = im.data; IMG_EL.set(id, e);
+    e = new Image(); e.onload = () => { draw(); if (typeof garmentChanged === "function") garmentChanged(); }; e.src = imageURL(im.data); IMG_EL.set(id, e);
   }
   return e.complete && e.naturalWidth ? e : null;
 }
@@ -6559,7 +6559,7 @@ function backdropFile(name, data, wpx, hpx) {
   const el = new Image();
   el.onload = () => take(el.naturalWidth || 100, el.naturalHeight || 100);
   el.onerror = () => toast("That picture could not be opened");
-  el.src = data;
+  el.src = imageURL(data);
 }
 // one step that changes the background image: why it can't, or ""
 function backdropDo(name, fn) {
@@ -6846,7 +6846,7 @@ function graphicFile(name, data) {
   const e = new Image();
   e.onload = () => go(e.naturalWidth || 100, e.naturalHeight || 100);
   e.onerror = () => toast("That file is not a picture this program can show");
-  e.src = data;
+  e.src = imageURL(data);
 }
 // draw one graphic of a pattern: inside the pattern only, or all of it (dimmed outside) when it is the selected one
 function drawGraphic(p, g) {
@@ -6946,7 +6946,7 @@ function gfxMeasNumeric(at, p, g) {
 function gfxProps(at, p, g) {
   numDialog("Graphic", [{ k: "angle", label: "Angle", val: +g.angle.toFixed(2), unit: "\u00b0", step: 1 }], at, (v) => {
     push(); g.angle = v.angle; g.face = v.face; g.tile = v.tile; g.over = v.over; g.lock = v.lock; commit();
-  }, { wide: true, hint: esc(g.name) + ". Face: the side of the cloth it is on in 3D (a Back graphic is see-through in the 2D window). Tile repeats it along its width (X), its height (Y) or all over (Pattern). Over seamline: on the seam allowance too.",
+  }, { wide: true, hint: g.name + ". Face: the side of the cloth it is on in 3D (a Back graphic is see-through in the 2D window). Tile repeats it along its width (X), its height (Y) or all over (Pattern). Over seamline: on the seam allowance too.",
     selects: [{ k: "face", label: "Face", val: g.face, options: GFX_FACES }, { k: "tile", label: "Tile", val: g.tile, options: GFX_TILES }],
     checks: [{ k: "over", label: "Over seamline", val: g.over }, { k: "lock", label: "Lock placement", val: g.lock }] });
 }
@@ -6975,8 +6975,8 @@ function gfxSVG(p, g, T, d, uid) {
   const im = (S.images || []).find(x => x.id === g.img);
   if (!im) return "";
   const c = T(g).split(","), tl = T(V(g.x - g.w/2, g.y - g.h/2)).split(",");
-  return '<clipPath id="' + uid + '"><path d="' + d + '"/></clipPath><image data-layer="graphic" data-graphic="' + esc(g.name) + '" href="' + im.data + '" x="' + tl[0] + '" y="' + tl[1] + '" width="' + g.w.toFixed(3) + '" height="' + g.h.toFixed(3) +
-    '" preserveAspectRatio="none" transform="rotate(' + (+g.angle.toFixed(3)) + ' ' + c[0] + ' ' + c[1] + ')' + (g.flip ? ' translate(' + (2*c[0]) + ' 0) scale(-1 1)' : '') + '" clip-path="url(#' + uid + ')"/>';
+  return '<clipPath id="' + uid + '"><path d="' + d + '"/></clipPath><image data-layer="graphic" data-graphic="' + esc(g.name) + '" href="' + escAttr(imageURL(im.data)) + '" x="' + esc(tl[0]) + '" y="' + esc(tl[1]) + '" width="' + g.w.toFixed(3) + '" height="' + g.h.toFixed(3) +
+    '" preserveAspectRatio="none" transform="rotate(' + (+g.angle.toFixed(3)) + ' ' + esc(c[0]) + ' ' + esc(c[1]) + ')' + (g.flip ? ' translate(' + (2*c[0]) + ' 0) scale(-1 1)' : '') + '" clip-path="url(#' + uid + ')"/>';
 }
 
 /* ================================================================
@@ -9279,13 +9279,13 @@ function strokeBlockLine(sel, under) {
 function blockPanel() {
   const sel = S.blockSel && byId(S.blockSel.pid), p = sel || primary(), own = p && fabricOf(p);
   let h = '<h2>Seamless Blocking</h2>';
-  if (!p) return h + '<div class="note">' + HINT.seamless_blocking + '</div>';
+  if (!p) return h + '<div class="note">' + esc(HINT.seamless_blocking) + '</div>';
   const n = blockSections(p).length;
   h += '<div class="note">' + esc(p.name) + ': ' + (n ? n + ' sections' : 'no seamless block lines yet') + '.</div>';
   if (sel && n) {
     const k = sectionAt(p, S.blockSel.at), f = sectionFabric(p, k), fs = libOf().fabric;
     h += '<div class="row"><label for="blk-f">Section fabric</label><select id="blk-f"><option value="">The pattern\'s own (' + esc(own ? own.name || "Fabric" : "none") + ')</option>' +
-      fs.map(x => '<option value="' + x.id + '"' + (f && f.id === x.id ? ' selected' : '') + '>' + esc(x.name || ("Fabric " + x.id)) + '</option>').join("") + '</select></div>';
+      fs.map(x => '<option value="' + esc(x.id) + '"' + (f && f.id === x.id ? ' selected' : '') + '>' + esc(x.name || ("Fabric " + x.id)) + '</option>').join("") + '</select></div>';
   } else if (n) h += '<div class="note">Click inside a section to give it a fabric.</div>';
   return h + '<div class="note">A section simulates with its own fabric; the rest of the pattern with the pattern\'s own' + (own ? ' (' + esc(own.name || "Fabric") + ')' : '') + '.</div>';
 }
@@ -9841,7 +9841,7 @@ function measuresPanel() {
   return '<h2 style="margin-top:12px">Measurements <span>' + S.measures.length + ' · ' + S.unit + '</span></h2>' + S.measures.map(ms => {
     const inf = measureInfo(ms, S.pieces);
     if (!inf) return "";
-    return '<div class="seam meas" data-m="' + ms.id + '"><div class="sh"><i style="background:#0b7285"></i><b>M' + ms.id + '</b>' +
+    return '<div class="seam meas" data-m="' + esc(ms.id) + '"><div class="sh"><i style="background:#0b7285"></i><b>M' + esc(ms.id) + '</b>' +
       '<span class="sn">' + nm(ms.a.piece) + (ms.b.piece !== ms.a.piece ? ' → ' + nm(ms.b.piece) : '') + (inf.segs ? ' · along' : '') + '</span>' +
       '<button class="mdel" title="Delete measurement">×</button></div><div class="sl">' + fmt(inf.len) + '</div></div>';
   }).join("");
@@ -10012,14 +10012,14 @@ function printInner(pieces, st, unit) {
   };
   const line = (k, d, w) => {
     const L = st.lines[k];
-    if (L.show) out.push('<path data-layer="' + k + '" d="' + d + '" fill="none" stroke="' + L.color + '" stroke-width="' + w + '"' + (PRINT_DASH[L.dash] ? ' stroke-dasharray="' + PRINT_DASH[L.dash] + '"' : '') + '/>');
+    if (L.show) out.push('<path data-layer="' + k + '" d="' + d + '" fill="none" stroke="' + safeColor(L.color, "#000") + '" stroke-width="' + w + '"' + (PRINT_DASH[L.dash] ? ' stroke-dasharray="' + PRINT_DASH[L.dash] + '"' : '') + '/>');
   };
   const text = (k, q, t, size, extra) => { if (st.info[k]) out.push('<text data-layer="' + k + '" x="' + q.x.toFixed(2) + '" y="' + q.y.toFixed(2) + '" font-family="sans-serif" font-size="' + size + '" text-anchor="middle" fill="#000"' + (extra || '') + '>' + esc(t) + '</text>'); };
   const gs = gSize(S.grading, S.grading.active);
   for (const p of pieces) {
     // (Round r17b / 4, the 2D Snapshot) Show Images ▸ Pattern Texture: the pattern filled with its fabric's colour, under its lines
-    if (st.fill) out.push('<path data-layer="texture" d="' + dOf(p) + '" fill="' + pieceFill(p, "front") + '" stroke="none"/>');
-    if (st.info.graphic) (p.graphics || []).forEach((g) => gfxTiles(p, g).forEach((q, k) => out.push(gfxSVG(p, { ...g, x: q.x, y: q.y }, T, g.over && hasSA(p) ? "M " + cutLine(p).map(T).join(" L ") + " Z" : dOf(p), "gc" + p.id + "_" + g.id + (k ? "_" + k : "")))));
+    if (st.fill) out.push('<path data-layer="texture" d="' + dOf(p) + '" fill="' + safeColor(pieceFill(p, "front"), "none") + '" stroke="none"/>');
+    if (st.info.graphic) (p.graphics || []).forEach((g) => gfxTiles(p, g).forEach((q, k) => out.push(gfxSVG(p, { ...g, x: q.x, y: q.y }, T, g.over && hasSA(p) ? "M " + cutLine(p).map(T).join(" L ") + " Z" : dOf(p), "gc" + esc(p.id) + "_" + esc(g.id) + (k ? "_" + k : "")))));
     if (hasSA(p) && (!S.show || S.show.sa)) line("sa", "M " + cutLine(p).map(T).join(" L ") + " Z", 0.2);      // one thin line, no fill; the view's switch hides it here too
     line("outline", dOf(p), 0.3);
     // (Round BETA8-1 / C2) the outline as it was before its shrinkage, and each graphic's frame
@@ -10071,7 +10071,7 @@ function printInner(pieces, st, unit) {
    diamond when the sheets line up. They are at the same place of the drawing on both sheets. */
 const ALIGN_MM = 4;
 function alignMarks(plan, t, ov, f) {
-  const m = plan.m, x0 = m, y0 = m, x1 = m + plan.iw - ov, y1 = m + plan.ih - ov, a = ALIGN_MM, tri = (pts) => '<path class="align" d="M ' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join(" L ") + ' Z" fill="#555"/>';
+  const m = plan.m, x0 = m, y0 = m, x1 = m + plan.iw - ov, y1 = m + plan.ih - ov, a = ALIGN_MM, tri = (pts) => '<path class="align" d="M ' + pts.map(p => esc(f(p[0])) + ' ' + esc(f(p[1]))).join(" L ") + ' Z" fill="#555"/>';
   const cw = plan.iw - ov, ch = plan.ih - ov, out = [];
   for (const k of [0.25, 0.75]) {
     const x = x0 + cw*k, y = y0 + ch*k;
@@ -10085,13 +10085,13 @@ function alignMarks(plan, t, ov, f) {
 function printHTML(plan, tiles, inner, st, title) {
   const f = (v) => +v.toFixed(3), m = plan.m, pages = [];
   tiles.forEach((t, k) => {
-    const lab = String.fromCharCode(65 + t.row) + (t.col + 1), tiled = plan.cols*plan.rows > 1, ov = Math.min(st.overlap, plan.iw/2, plan.ih/2);
+    const lab = esc(String.fromCharCode(65 + t.row) + (t.col + 1)), tiled = plan.cols*plan.rows > 1, ov = Math.min(st.overlap, plan.iw/2, plan.ih/2);
     // (Round r19 / H27, the housekeeping video 12:48: "a border … marked with separated lines so you can see where to cut … all around")
     // the printable area's frame is a dashed cut line on every sheet; it was solid
     // (Round r29) a roll is not trimmed: no cut line
     let marks = plan.roll ? '' : '<rect x="' + f(m) + '" y="' + f(m) + '" width="' + f(plan.iw) + '" height="' + f(plan.ih) + '" fill="none" stroke="#999" stroke-width="0.15" stroke-dasharray="3 2"/>';
     if (tiled) {
-      marks += '<text x="' + f(m + 3) + '" y="' + f(m + 7) + '" font-family="sans-serif" font-size="5" fill="#999">' + lab + ' \u00b7 ' + (t.row*plan.cols + t.col + 1) + ' of ' + plan.cols*plan.rows + '</text>';
+      marks += '<text x="' + f(m + 3) + '" y="' + f(m + 7) + '" font-family="sans-serif" font-size="5" fill="#999">' + lab + ' \u00b7 ' + esc(t.row*plan.cols + t.col + 1) + ' of ' + plan.cols*plan.rows + '</text>';
       if (t.col < plan.cols - 1) marks += '<path d="M ' + f(m + plan.iw - ov) + ' ' + f(m) + ' V ' + f(m + plan.ih) + '" stroke="#999" stroke-width="0.15" stroke-dasharray="2 2"/>';
       if (t.row < plan.rows - 1) marks += '<path d="M ' + f(m) + ' ' + f(m + plan.ih - ov) + ' H ' + f(m + plan.iw) + '" stroke="#999" stroke-width="0.15" stroke-dasharray="2 2"/>';
       marks += alignMarks(plan, t, ov, f);
@@ -10542,7 +10542,9 @@ function runPrint(html, plan) {
   let printed = false;
   f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   f.onload = () => { if (printed) return; printed = true; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast("The browser would not open its print window. Use Save Print File instead."); } setTimeout(() => f.remove(), 120000); };
-  f.srcdoc = html;
+  // (Round r37) the pages are the program's own (printHTML(), layoutJob()); nothing in that frame runs a script either way
+  if (f.setAttribute) f.setAttribute("sandbox", "allow-same-origin allow-modals");
+  f.srcdoc = html; /* html-ok: the print pages, each value in them escaped where printHTML() and layoutJob() build them; a sandboxed frame without scripts */
   document.body.appendChild(f);
 }
 const printSummary = () => {
@@ -10556,7 +10558,7 @@ const printSummary = () => {
 function printDialog(at) {
   hideMenu(); closeFlyouts(); hideDlg();
   const st = S.print, opt = (list, cur) => list.map(([v, t]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>').join("");
-  const num = (k, label, unit) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" step="1" data-p="' + k + '" value="' + st[k] + '"><span class="u">' + unit + '</span></div>';
+  const num = (k, label, unit) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" step="1" data-p="' + k + '" value="' + esc(st[k]) + '"><span class="u">' + unit + '</span></div>';
   const chk = (k, label) => '<label class="lk"><input type="checkbox" data-p="' + k + '"' + (st[k] ? ' checked' : '') + '> ' + label + '</label>';
   dlg.className = "print";
   dlg.innerHTML = '<div class="dt">Print</div><div class="db">' +
@@ -10566,10 +10568,10 @@ function printDialog(at) {
     num("margin", "Cut-off margin", "mm") + num("overlap", "Tile overlap", "mm") + num("customW", "Custom width", "mm") + num("customH", "Custom height", "mm") +
     chk("shrink", "Apply each pattern's shrinkage") + chk("selected", "Selected patterns only") + chk("skipBlank", "Leave out blank sheets") +
     '<h3>Lines</h3><table>' + PRINT_LINES.filter(x => !x[2]).map(([k, name]) => '<tr><td><label class="lk" style="margin:0"><input type="checkbox" data-l="' + k + '"' + (st.lines[k].show ? ' checked' : '') + '> ' + name + '</label></td>' +
-      '<td><input type="color" data-c="' + k + '" value="' + st.lines[k].color + '"></td><td><select data-d="' + k + '">' + opt([["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]], st.lines[k].dash) + '</select></td></tr>').join("") + '</table>' +
+      '<td><input type="color" data-c="' + k + '" value="' + safeColor(st.lines[k].color, "#000000") + '"></td><td><select data-d="' + k + '">' + opt([["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]], st.lines[k].dash) + '</select></td></tr>').join("") + '</table>' +
     '<h3>Information</h3><div class="info">' + PRINT_INFO.filter(x => !x[2]).map(([k, name]) => '<label class="lk"><input type="checkbox" data-i="' + k + '"' + (st.info[k] ? ' checked' : '') + '> ' + name + '</label>').join("") + '</div>' +
-    '<div class="sum" id="pr-sum"></div>' +
-    '<div class="da"><button class="btn" id="pr-go">Print</button><button class="btn" id="pr-save">Save Print File</button><button class="btn" id="pr-reset">Reset</button><button class="btn" id="dlg-x">Close</button></div></div>';
+    '<div class="sum" id="pr-sum"></div></div>' +
+    '<div class="da"><button class="btn" id="pr-go">Print</button><button class="btn" id="pr-save">Save Print File</button><button class="btn" id="pr-reset">Reset</button><button class="btn" id="dlg-x">Close</button></div>';
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
   dlg.style.left = Math.min(Math.max(6, at.x), window.innerWidth - r.width - 6) + "px";
@@ -10650,7 +10652,7 @@ async function plotSerial() {
 function serialChoose(list) {
   const pick = (id) => { try { window.desktop.serial.pick(id); } catch (e) {} };
   if (!list || !list.length) { pick(""); return; }
-  askModal("Serial Port", "The port the plotter is on:", [...list.slice(0, 8).map((p, k) => ({ k: "p" + k, n: p.name, primary: !k, f: () => pick(p.id) })), { k: "cancel", n: "Cancel", f: () => pick("") }]);
+  askModal("Serial Port", "The port the plotter is on:", [...list.slice(0, 8).map((p, k) => ({ k: "p" + k, n: p.name, primary: !k, f: () => pick(p.id) })), { k: "cancel", n: "Cancel", esc: true, f: () => pick("") }]);
 }
 if (typeof window !== "undefined" && window.desktop && window.desktop.serial && window.desktop.serial.onPorts) window.desktop.serial.onPorts(serialChoose);
 const PLT_LT = { solid: "LT;", dotted: "LT1,1;", dashed: "LT2,2;" };
@@ -10726,12 +10728,12 @@ function exportPLT() {
 function plotterPreview() {
   const job = layoutJob(), m = job && job.html.match(/<svg[^>]*class="page"[\s\S]*?<\/svg>/);
   if (!m) return '<div class="hint">Nothing to plot</div>';
-  return m[0].replace(/ width="[^"]*mm" height="[^"]*mm"/, ' width="100%" height="100%" preserveAspectRatio="xMidYMid meet"');
+  return m[0].replace(/ width="[^"]*mm" height="[^"]*mm"/, ' width="100%" height="100%" preserveAspectRatio="xMidYMid meet"'); /* html-ok: a page layoutJob() built, each value in it escaped there */
 }
 function plotterDialog(at) {
   hideMenu(); closeFlyouts(); hideDlg();
-  const st = S.print, nb = !!(S.ui && S.ui.unbuilt), opt = (list, cur) => list.map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + t + '</option>').join("");
-  const grey = (label, field) => nb ? '<div class="df nb" title="Not built yet: a browser reaches no plotter or serial port"><label>' + label + ' (not built yet)</label>' + field + '</div>' : "";
+  const st = S.print, nb = !!(S.ui && S.ui.unbuilt), opt = (list, cur) => list.map(([v, t]) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(t) + '</option>').join("");
+  const grey = (label, field) => nb ? '<div class="df nb" title="Not built yet: a browser reaches no plotter or serial port"><label>' + esc(label) + ' (not built yet)</label>' + field + '</div>' : ""; /* html-ok: field is a row written out below */
   const allOn = (keys, get) => keys.every(get);
   const pl = normPlot(st.plot);
   const lines = PRINT_LINES.map(([k, n]) => '<div class="pl-row"><label class="lk"><input type="checkbox" data-l="' + k + '"' + (st.lines[k].show ? ' checked' : '') + '> ' + n + '</label><select data-d="' + k + '">' + opt([["solid", "Solid Line"], ["dashed", "Dashed Line"], ["dotted", "Dotted Line"]], st.lines[k].dash) + '</select>' +
@@ -10742,7 +10744,7 @@ function plotterDialog(at) {
     '<h3>Options</h3><div class="df"><label>Plotter</label><select data-pl="dev">' + opt([["system", "This computer's printer (print dialog)"], ["plt", "HP-GL file (.plt)"], ...(serialShown() && (serialOk() || pl.dev === "serial") ? [["serial", "Plotter on a serial port (HP-GL) (not built yet: needs a real-plotter test)"]] : [])], plotDev()) + '</select></div>' +
     '<div class="df"><label title="The pen every line kind draws with, unless its row below names its own">Pen</label><select data-pl="pen">' + opt(PLOT_PENS.map(n => [n, n]), pl.pen) + '</select></div>' +
     '<div class="df"><label title="The cutter\'s pen number, for Cut on Outline">Cutter</label><select data-pl="cutter">' + opt(PLOT_PENS.map(n => [n, n]), pl.cutter) + '</select></div>' +
-    '<div class="df"><label title="Millimeters per plotter unit (HP-GL\'s own is 0.025)">Unit</label><input type="text" inputmode="decimal" data-num="1" data-pl="unit" value="' + pl.unit + '"><span class="u">mm</span></div>' +
+    '<div class="df"><label title="Millimeters per plotter unit (HP-GL\'s own is 0.025)">Unit</label><input type="text" inputmode="decimal" data-num="1" data-pl="unit" value="' + esc(pl.unit) + '"><span class="u">mm</span></div>' +
     '<div class="df"><label title="Each pattern\'s outer line cut with the cutter, after everything is drawn">Cut on Outline</label><input type="checkbox" data-pl="cut"' + (pl.cut ? ' checked' : '') + '></div>' +
     // (Round BETA8-1 / C2) the Port: with a plotter on a serial port, its settings (the port itself is chosen when Plot is pressed)
     (plotDev() === "serial" ? '<h3>Port</h3>' + [["baud", "Bits per second"], ["data", "Data bits"], ["parity", "Parity"], ["stop", "Stop bits"], ["flow", "Flow control"]].map(([k, n]) =>
@@ -10751,8 +10753,8 @@ function plotterDialog(at) {
     '</div><div class="pl-col">' +
     '<h3>Line Options</h3><label class="lk pl-all"><input type="checkbox" data-all="lines"' + (allOn(PRINT_LINES.map(x => x[0]), k => st.lines[k].show) ? ' checked' : '') + '> Select All</label>' + lines +
     '<h3>Add\u2019l Information</h3><label class="lk pl-all"><input type="checkbox" data-all="info"' + (allOn(PRINT_INFO.map(x => x[0]), k => st.info[k]) ? ' checked' : '') + '> Select All</label>' + info +
-    '</div><div class="pl-col pl-prev" id="pl-prev">' + plotterPreview() + '</div></div>' +
-    '<div class="da"><button class="btn" id="pl-reset">Reset</button><span class="grow"></span><button class="btn" id="pl-save">Save</button><button class="btn" id="pl-plot">Plot</button><button class="btn" id="dlg-x">Cancel</button></div></div>';
+    '</div><div class="pl-col pl-prev" id="pl-prev">' + plotterPreview() + '</div></div></div>' +
+    '<div class="da"><button class="btn" id="pl-reset">Reset</button><span class="grow"></span><button class="btn" id="pl-save">Save</button><button class="btn" id="pl-plot">Plot</button><button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect(), a = at || { x: window.innerWidth/2 - r.width/2, y: 80 };
   dlg.style.left = Math.min(Math.max(6, a.x), window.innerWidth - r.width - 6) + "px";
@@ -10831,29 +10833,56 @@ function importDXF(add) {
   dxfAdd = add !== false;
   if (DESK) openDoc(); else document.getElementById("file-dxf").click();
 }
-function dxfInNumeric(at, text, fname) {
-  const asked = dxfAdd; dxfAdd = true;
+function dxfInNumeric(at, text, fname) { return dxfImportBox(at, [{ name: fname, text }]); }
+/* (Round r36) one box for one DXF or several dropped at once: its settings are every file's; they are imported one after another, each
+   beside what is there by then (without Append only the first takes the document's place) and one step each. how (a drop's):
+   { drop, keep: a project of the same drop was taken, so they are added to it and Append is not offered, quiet: the drop's summary
+   speaks for it, done(one { ok, text } a file, or null: cancelled) } */
+function dxfImportBox(at, list, how) {
+  const h = how || {}, asked = h.drop ? true : dxfAdd, many = list.length > 1;
+  dxfAdd = true;
+  let told = false;
+  const done = (r) => { if (told) return; told = true; if (typeof h.done === "function") h.done(r); };
+  const no = () => done(null), say = (m, ms) => { if (!h.quiet) toast(m, ms); };
   numDialog("Import DXF", [{ k: "scale", label: "Scale", val: 1, unit: "\u00d7", step: 0.1 }, { k: "angle", label: "Angle", val: 0, unit: "\u00b0", step: 1 }], at, (v) => {
-    let res;
-    try { res = dxfImport(text, { autoScale: v.auto, scale: v.scale, angle: v.angle, annotations: v.anno, internals: v.internals, swap: v.swap, notches: v.notches, distribute: v.distribute, optimise: v.optimise, toSA: v.tosa }); }
-    catch (err) { return toast("That file could not be read as a DXF pattern file"); }
-    if (!res.pieces.length) return toast(res.note || "No patterns found");
+    const opt = { autoScale: v.auto, scale: v.scale, angle: v.angle, annotations: v.anno, internals: v.internals, swap: v.swap, notches: v.notches, distribute: v.distribute, optimise: v.optimise, toSA: v.tosa };
+    const out = list.map(() => null), good = [];
+    list.forEach(({ text }, k) => {
+      let res;
+      try { res = dxfImport(text, opt); }
+      catch (err) { out[k] = { ok: false, text: "could not be read as a DXF pattern file" }; return say("That file could not be read as a DXF pattern file"); }
+      if (res.pieces.length) good.push({ k, res });
+      else { out[k] = { ok: false, text: res.note || "no patterns found" }; say(res.note || "No patterns found"); }
+    });
+    if (!good.length) return done(out);
+    const append = !!h.keep || v.append;
     const take = () => {
-      push();
-      if (!v.append) { S.pieces = []; S.seams = []; S.guides = []; }
-      else if (S.pieces.length) { const b = outBounds(S.pieces.filter(p => p.on).length ? S.pieces.filter(p => p.on) : S.pieces), nb = outBounds(res.pieces); for (const p of res.pieces) mapPiece(p, (q) => V(q.x + b.x1 + 60 - nb.x0, q.y + b.y0 - nb.y0)); }
-      for (const p of res.pieces) S.pieces.push(p);
-      S.sel = res.pieces.map(p => p.id); S.selPt = S.selSeg = S.selInt = -1; S.selKind = "outline";
-      commit(); zoomTo(selPieces());
-      toast(res.pieces.length + (res.pieces.length > 1 ? " patterns" : " pattern") + " imported from " + fname + (res.skipped ? " (" + res.skipped + " other sizes or empty blocks left out)" : ""), 4000);
+      const all = [];
+      for (const [i, { k, res }] of good.entries()) {
+        try {
+          push(many ? "Import DXF" : undefined);
+          if (!append && !i) { S.pieces = []; S.seams = []; S.guides = []; }
+          else if (S.pieces.length) { const b = outBounds(S.pieces.filter(p => p.on).length ? S.pieces.filter(p => p.on) : S.pieces), nb = outBounds(res.pieces); for (const p of res.pieces) mapPiece(p, (q) => V(q.x + b.x1 + 60 - nb.x0, q.y + b.y0 - nb.y0)); }
+          for (const p of res.pieces) S.pieces.push(p);
+          all.push(...res.pieces);
+          S.sel = all.map(p => p.id); S.selPt = S.selSeg = S.selInt = -1; S.selKind = "outline";
+          commit();
+          const left = res.skipped ? " (" + res.skipped + " other sizes or empty blocks left out)" : "", n = res.pieces.length + (res.pieces.length > 1 ? " patterns" : " pattern");
+          out[k] = { ok: true, text: n + " imported" + left };
+          say(n + " imported from " + list[k].name + left, 4000);
+        } catch (err) { console.error(err); out[k] = { ok: false, text: "could not be imported: " + ((err && err.message) || err) }; say(list[k].name + " could not be imported", 6000); }
+      }
+      if (all.length) zoomTo(selPieces());
+      done(out);
     };
     // without Append the import takes the document's place: unsaved work is asked about first, as Open asks (askUnsaved() goes straight on when there is none)
-    if (!v.append) askUnsaved("import " + fname + " in its place", take); else take();
-  }, { wide: true, checks: [{ k: "append", label: "Append to this document", val: asked }, { k: "auto", label: "Auto scale (inch files to mm)", val: true },
+    if (!append) askUnsaved("import " + (many ? list.length + " DXF files" : list[good[0].k].name) + " in its place", take, no); else take();
+  }, { wide: true, cls: many ? "zimp" : "", onCancel: no, onGone: no,
+       checks: [...(h.keep ? [] : [{ k: "append", label: "Append to this document", val: asked }]), { k: "auto", label: "Auto scale (inch files to mm)", val: true },
        { k: "swap", label: "Swap cutting line and sewing line", val: false }, { k: "tosa", label: "Convert to seam allowance", val: true },
        { k: "optimise", label: "Optimize curve points (make curves)", val: true }, { k: "notches", label: "Include notches", val: true },
        { k: "internals", label: "Trace internal lines", val: true }, { k: "anno", label: "Import annotations", val: true }, { k: "distribute", label: "Auto distribute", val: false }],
-       hint: "Turning off Optimize keeps every point of every curve." });
+       hint: (many ? "These settings are used for all " + list.length + " files, imported one after another: " + list.map(x => x.name).join(", ") + ". " : "") + "Turning off Optimize keeps every point of every curve." });
   return true;
 }
 
@@ -11380,8 +11409,8 @@ function zprjSummary(rep) {
 }
 // the report as the dialog shows it
 function zprjReportHTML(rep) {
-  const n = (k, one, many) => k + " " + (k === 1 ? one : many), rows = [];
-  rows.push("<b>Imported " + rep.patterns + " of " + n(rep.total, "pattern", "patterns") + "</b>: " + n(rep.lines, "line", "lines") + " (" + rep.curved + " curved, through " + n(rep.curvePoints, "curve point", "curve points") + ")");
+  const n = (k, one, many) => esc(k) + " " + (k === 1 ? one : many), rows = [];
+  rows.push("<b>Imported " + esc(rep.patterns) + " of " + n(rep.total, "pattern", "patterns") + "</b>: " + n(rep.lines, "line", "lines") + " (" + esc(rep.curved) + " curved, through " + n(rep.curvePoints, "curve point", "curve points") + ")");
   rows.push(n(rep.notches, "notch", "notches"));
   rows.push("Seam allowance on " + n(rep.saLines, "line", "lines") + " of " + n(rep.saPatterns, "pattern", "patterns") + (rep.tapered ? " (" + n(rep.tapered, "line tapers", "lines taper") + " in the file: the wider end was taken)" : ""));
   rows.push(n(rep.internals, "internal line", "internal lines"));
@@ -11389,10 +11418,10 @@ function zprjReportHTML(rep) {
   if (rep.stretched) rows.push(n(rep.stretched, "pattern is", "patterns are") + " stretched in the file's 2D window: their curves are close, not exact");
   if (rep.links || rep.instances) rows.push((rep.links ? n(rep.links, "symmetric pair", "symmetric pairs") : "") + (rep.links && rep.instances ? ", " : "") + (rep.instances ? n(rep.instances, "linked copy", "linked copies") : "") + ": linked, edited from either side");
   if (rep.grains) rows.push(n(rep.grains, "grainline", "grainlines"));
-  if (rep.seamsTotal) rows.push(n(rep.seams, "seam", "seams") + " of " + rep.seamsTotal + " sewn");
+  if (rep.seamsTotal) rows.push(n(rep.seams, "seam", "seams") + " of " + esc(rep.seamsTotal) + " sewn");
   if (rep.placed) {
     const f = rep.fit3, r1 = (v) => Math.round(v*10)/10;
-    rows.push("3D: " + n(rep.placed, "pattern", "patterns") + " placed as in the file" + (rep.draped ? ", " + rep.draped + " with " + (rep.draped === 1 ? "its" : "their") + " drape" : "") + ". " +
+    rows.push("3D: " + n(rep.placed, "pattern", "patterns") + " placed as in the file" + (rep.draped ? ", " + esc(rep.draped) + " with " + (rep.draped === 1 ? "its" : "their") + " drape" : "") + ". " +
       (f && f.here && f.file ? "Fitted to " + esc(f.name || "the avatar") + " by the floor and the middle, scaled by the heights " + r1(f.here) + " / " + r1(f.file) + " mm (" + (Math.round(f.s*10000)/10000) + ")" : f && f.file ? "No avatar is loaded: the file's places are kept as they are (its avatar was " + r1(f.file) + " mm tall)" : "The file names no avatar height: its places are kept as they are") + ". Simulate to settle it on the avatar.");
   }
   if (rep.graphics.length) rows.push("Graphics: " + esc(rep.graphics.join(", ")) + " (the picture is kept in the pattern file)");
@@ -11432,7 +11461,11 @@ function zprjTake(fname, res, opt) {
   opt = opt || {};
   const got = zprjPieces(res, opt), rep = got.report;
   rep.trimsIn = res.trims || null;                             // (run 16) piping, binding and trims, for the report
-  if (!got.pieces.length) { askModal("Nothing imported", "No pattern could be read from " + esc(fname) + "." + (rep.total ? "<br>" + esc(zprjSummary(rep)) : ""), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]); return null; }
+  if (!got.pieces.length) {
+    // (Round r36: quiet, the summary of a drop says it)
+    if (!opt.quiet) askModal("Nothing imported", "No pattern could be read from " + esc(fname) + "." + (rep.total ? "<br>" + esc(zprjSummary(rep)) : ""), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });
+    return null;
+  }
   push("Import " + fname);
   const shift = V(0, 0);
   if (opt.append === false) { S.pieces = []; S.seams = []; S.guides = []; }
@@ -11460,7 +11493,7 @@ function zprjTake(fname, res, opt) {
   if (rep.refs && S.show.reference) { S.show.reference = false; saveView(); }
   S.sel = got.pieces.map(p => p.id); S.selPt = S.selSeg = S.selInt = -1; S.selKind = "outline";
   commit(); zoomTo(selPieces());
-  askModal("Imported " + esc(fname), zprjReportHTML(rep), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]);
+  if (!opt.quiet) askModal("Imported " + fname,zprjReportHTML(rep), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });
   return rep;
 }
 /* (Round r25 follow-up, the maintainer's decision 4) a build before r25 read an imported pattern's grain angle from level in the window and
@@ -11549,9 +11582,9 @@ function grainReread(fname, ids, res) {
     if (!s || !done.includes(s.name) || !s.grain) { left.push(p.name); continue; }
     p.grain = { a: affApply(p.link.m, s.grain.a), b: affApply(p.link.m, s.grain.b) }; done.push(p.name);
   }
-  if (!done.length) { unpush(); askModal("Grainlines not re-read", "None of the " + cur.length + " patterns could be found in " + esc(fname) + " as they are now (changed since the import, or another file).", [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]); return 0; }
+  if (!done.length) { unpush(); askModal("Grainlines not re-read", "None of the " + cur.length + " patterns could be found in " + esc(fname) + " as they are now (changed since the import, or another file).", [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true }); return 0; }
   commit();
-  askModal("Grainlines re-read", done.length + (done.length === 1 ? " grainline" : " grainlines") + " read again from " + esc(fname) + "." + (left.length ? "<br><br>Left as they were (changed since the import, or not in this file): " + esc(left.join(", ")) + "." : "") + "<br><br>Undo takes it back.", [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]);
+  askModal("Grainlines re-read", done.length + (done.length === 1 ? " grainline" : " grainlines") + " read again from " + esc(fname) + "." + (left.length ? "<br><br>Left as they were (changed since the import, or not in this file): " + esc(left.join(", ")) + "." : "") + "<br><br>Undo takes it back.", [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });
   return done.length;
 }
 /* The file's sizes into the document's grading, and each imported pattern's offsets (_zg) into its own grade. The
@@ -11599,11 +11632,15 @@ function zprjGrade(res, pieces) {
   for (const p of pieces) delete p._zg;
 }
 // a file that could not be read: why, in a box (an encrypted one is refused, never worked around)
-function zprjRefused(fname, err) {
-  const code = err && err.code, msg = code === "encrypted" ? "This file is encrypted or protected, so it is not opened. Only pattern files that are not protected can be imported."
+function zprjWhy(err) {
+  const code = err && err.code;
+  return code === "encrypted" ? "This file is encrypted or protected, so it is not opened. Only pattern files that are not protected can be imported."
     : code === "not-zprj" ? "This is not a project file (.zprj or .zpac)."
     : "This file's layout is not known to this program (it may have been saved by another program version), so nothing was imported.";
-  askModal("Not imported: " + esc(fname), msg + (code === "unknown" || !code ? '<div style="margin-top:8px;color:var(--dim)">' + esc(String((err && err.message) || err || "")) + "</div>" : ""), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]);
+}
+function zprjRefused(fname, err) {
+  const code = err && err.code, msg = zprjWhy(err);
+  askModal("Not imported: " + fname,msg + (code === "unknown" || !code ? '<div style="margin-top:8px;color:var(--dim)">' + esc(String((err && err.message) || err || "")) + "</div>" : ""), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });
 }
 /* ---- reading, off the window's own thread ---- */
 const ZW = { wk: undefined, seq: 0, jobs: new Map() };
@@ -11632,25 +11669,45 @@ function zprjRead(buf, done) {
 // the file is read; ask what to take, then take it
 // how = { open: true } when the file came by File > Open: it takes the document's place unless Append is ticked
 function zprjAsk(fname, res, how) {
-  const n = (res.pieces || []).length, open = !!(how && how.open);
-  if (!n) return zprjTake(fname, res, {});
-  const count = (f) => res.pieces.reduce((a, p) => a + f(p), 0);
-  const go = (v) => { const o = { append: v.append, sa: v.sa, notches: v.notches, internals: v.internals, refs: v.refs, grading: v.grading, seams: v.seams, links: v.links, place3: v.place3, graphics: v.graphics }, take = () => zprjTake(fname, res, o); if (!v.append && S.pieces.length) askUnsaved("open " + fname + " in its place", take); else take(); };
+  const n = (res.pieces || []).length, open = !!(how && how.open), quiet = !!(how && how.quiet);
+  // (Round r36) how.done, a drop's: what became of the file, said once
+  let told = false;
+  const done = (r) => { if (told) return; told = true; if (how && typeof how.done === "function") how.done(r); };
+  const no = () => done({ cancel: true, text: "not opened: cancelled" });
+  const run = (o) => {
+    let rep = null;
+    try { rep = zprjTake(fname, res, { ...o, quiet }); }
+    catch (e) { done({ ok: false, text: "could not be imported: " + ((e && e.message) || e) }); throw e; }
+    done(rep ? { ok: true, rep, text: "opened: " + rep.patterns + (rep.patterns === 1 ? " pattern" : " patterns") } : { ok: false, text: "not opened: no pattern could be read from it" });
+    return rep;
+  };
+  if (!n) return run({});
+  const count =(f) => res.pieces.reduce((a, p) => a + f(p), 0);
+  const go = (v) => { const o = { append: v.append, sa: v.sa, notches: v.notches, internals: v.internals, refs: v.refs, grading: v.grading, seams: v.seams, links: v.links, place3: v.place3, graphics: v.graphics }, take = () => run(o); if (!v.append && S.pieces.length) askUnsaved("open " + fname + " in its place", take, no); else take(); };
   numDialog(open ? "Open project (.zprj, .zpac)" : "Import project (.zprj, .zpac)", [], { x: window.innerWidth/2 - 160, y: window.innerHeight/2 - 140 }, go, {
-    wide: true, hint: esc(fname) + ": " + n + (Number.isInteger(res.total) && res.total !== n ? " of " + res.total : "") + (n === 1 ? " pattern" : " patterns") + ((res.skipped || []).length ? " can be read (the report names the others)" : "") + ". Not imported: " + ZPRJ_NOT + ".",
+    wide: true, cls: "zimp", onCancel: no, onGone: no, hint: fname + ": " + n + (Number.isInteger(res.total) && res.total !== n ? " of " + res.total : "") + (n === 1 ? " pattern" : " patterns") + ((res.skipped || []).length ? " can be read (the report names the others)" : "") + ". Not imported: " + ZPRJ_NOT + ".",
     checks: [{ k: "append", label: "Append to this document", val: !open }, { k: "sa", label: "Seam allowance (" + count(p => p.lines.filter(l => Math.max(...l.seamAllowance) > 0).length) + " lines)", val: true },
       { k: "notches", label: "Notches (" + count(p => p.lines.reduce((a, l) => a + l.notches.length, 0)) + ")", val: true }, { k: "internals", label: "Internal lines (" + count(p => p.internalLines.length) + ")", val: true },
       { k: "refs", label: "Reference lines (" + count(p => p.referenceLines.length) + "), hidden", val: true },
       ...((res.seams && res.seams.list || []).length ? [{ k: "seams", label: "Sewing (" + res.seams.list.length + " seams)", val: true }] : []),
       ...(res.links && (res.links.symmetric.length || res.links.instances.length) ? [{ k: "links", label: "Symmetric pairs linked (" + (res.links.symmetric.length + res.links.instances.length) + ")", val: true }] : []),
-      ...((res.graphics || []).length ? [{ k: "graphics", label: "Graphics (" + res.graphics.length + ": " + esc([...new Set(res.graphics.map(g => g.name))].join(", ")) + ")", val: true }] : []),
+      ...((res.graphics || []).length ? [{ k: "graphics", label: "Graphics (" + res.graphics.length + ": " + [...new Set(res.graphics.map(g => g.name))].join(", ") + ")", val: true }] : []),
       ...(res.pieces.some(p => p.cloth) ? [{ k: "place3", label: "3D placement and drape (" + res.pieces.filter(p => p.cloth).length + " patterns)", val: true }] : []),
-      ...(res.grading ? [{ k: "grading", label: "Grading (" + res.grading.tables[0].sizes.length + " sizes: " + esc(res.grading.tables[0].sizes.map(z => z.name).join(", ")) + ")", val: true }] : [])] });
+      ...(res.grading ? [{ k: "grading", label: "Grading (" + res.grading.tables[0].sizes.length + " sizes: " + res.grading.tables[0].sizes.map(z => z.name).join(", ") + ")", val: true }] : [])] });
 }
 function zprjImport(fname, buf, how) {
-  if (!buf) return toast("That file could not be read");
+  const done = (r) => { if (how && typeof how.done === "function") how.done(r); };
+  if (!buf) { done({ ok: false, text: "could not be read" }); return toast("That file could not be read"); }
   toast("Reading " + fname + "…", 20000);
-  zprjRead(buf, (err, res) => { toast("Read " + fname, 1200); if (err) zprjRefused(fname, err); else zprjAsk(fname, res, how); });
+  zprjRead(buf, (err, res) => {
+    toast("Read " + fname, 1200);
+    if (err) { if (!(how && how.quiet)) zprjRefused(fname, err); return done({ ok: false, text: "not opened: " + zprjWhy(err) }); }
+    const ask = () => {
+      try { zprjAsk(fname, res, how); }
+      catch (e) { done({ ok: false, text: "could not be imported: " + ((e && e.message) || e) }); throw e; }
+    };
+    if (how && how.drop) whenFree(ask); else ask();
+  });
 }
 // File > Import > the project item
 function zprjOpen() { pickBinary(".zprj,.zpac", (name, buf) => zprjImport(name, buf), true); }
@@ -11659,16 +11716,128 @@ const zprjFile = (name, bytes) => /\.(zprj|zpac)$/i.test(name || "") || (!!bytes
 /* ---- a file dropped on the window (Round I / 2) ----
    A project file (.zprj, .zpac) is imported as File > Import does it; a pattern file (.pdraft, .json) is opened as File >
    Open does it (unsaved work is asked about first); a DXF goes to the DXF import. Only files are taken: a drop of text or a
-   link is left to the browser, and so is everything dropped on a text field. More than one file: each in turn. */
+   link is left to the browser, and so is everything dropped on a text field.
+   (Round r36) More than one file: none is left out without a word (each was read by itself and the last box took the others' places).
+   One project can be open: the first in the order they were dropped is opened, the next one only if that one can't be read; Cancel
+   ends it, the others are not tried. Then every DXF, with one box, added to that project. One summary names every file and what was
+   done with it. One file keeps its own box and report. One drop at a time: another waits, as does a drop while a dialog that takes
+   input or a question is open (whenFree()), where it took that one's place before. */
+const DROP = { queue: [], busy: false };
+const dropKind = (name) => (/\.dxf$/i.test(name) ? "dxf" : /\.(zprj|zpac|pdraft|json|zip)$/i.test(name) ? "project" : "");
+const DROP_NOT = "not opened: not a pattern file (.pdraft), a project file (.zprj, .zpac) or a DXF";
 function dropFiles(files) {
-  for (const f of files) {
-    const name = f.name || "", rd = new FileReader();
-    if (/\.dxf$/i.test(name)) { rd.onload = () => dxfInNumeric({ x: window.innerWidth - 640, y: 120 }, String(rd.result), name); rd.readAsText(f); continue; }
-    if (!/\.(zprj|zpac|pdraft|json|zip)$/i.test(name)) { toast("Not opened: " + name + ". Drop a pattern file (.pdraft), a project file (.zprj, .zpac) or a DXF."); continue; }
-    rd.onload = () => { const bytes = new Uint8Array(rd.result); if (zprjFile(name, bytes)) zprjImport(name, rd.result); else openFile(name, bytes); };
-    rd.onerror = () => toast("That file could not be read: " + name);
-    rd.readAsArrayBuffer(f);
+  const list = Array.from(files).map(f => ({ f, name: f.name || "", kind: dropKind(f.name || ""), ok: false, text: "" }));
+  for (const x of list) if (!x.kind) {
+    x.text = DROP_NOT;
+    toast("Not opened: " + x.name + ". Drop a pattern file (.pdraft), a project file (.zprj, .zpac) or a DXF.");
   }
+  if (!list.length || (list.length === 1 && !list[0].kind)) return;
+  dropQueue(list);
+}
+function dropQueue(list) {
+  DROP.queue.push(list);
+  if (DROP.busy || !boxFree()) toast("Dropped " + (list.length === 1 ? list[0].name : list.length + " files") + ": waiting until what is open is finished", 6000);
+  dropNext();
+}
+/* (Round r38) Files the desktop shell hands over: a double-click, "Open with", files dropped on the program's icon, a second launch.
+   One file opens as it always did (openGot(), File ▸ Open's way). Several are taken as several files dropped on the window: the
+   first project opened (with its path, so Save writes to it), every DXF imported, one box naming each file and what was done.
+   The shell sends each as it read it ({ path, name, data | text }) or as why it could not ({ name, failed }). */
+function handedOver(f) {
+  const list = Array.isArray(f) ? f.filter(g => g && typeof g === "object") : [f];
+  if (!list.length) return;
+  if (list.length === 1 && !list[0].failed) return openGot(list[0]);
+  if (list.length === 1) return toast("Not opened: " + String(list[0].name || "") + ": " + String(list[0].failed).replace(/^not opened: /, ""), 8000);
+  dropQueue(list.map(g => {
+    const name = String(g.name || ""), x = { f: null, got: g, name, path: typeof g.path === "string" ? g.path : undefined, kind: g.failed ? "" : dropKind(name), ok: false, text: "" };
+    if (g.failed) x.text = String(g.failed); else if (!x.kind) x.text = DROP_NOT;
+    return x;
+  }));
+}
+function dropNext() {
+  if (DROP.busy || !DROP.queue.length) return;
+  DROP.busy = true;
+  const list = DROP.queue.shift();
+  whenFree(() => dropRun(list));
+}
+// a dropped file's bytes (text: as text); a folder can't be read and says so
+function dropRead(x, text, got, failed) {
+  // (Round r38) a file the desktop shell handed over is read already: its bytes or its text, as asked for (a moment later, as a reader)
+  if (x.got) return setTimeout(() => {
+    try {
+      const g = x.got, buf = g.data ? toBuffer(g.data) : null;
+      if (!buf && typeof g.text !== "string") return failed("could not be read");
+      got(text ? (buf ? utf8Text(new Uint8Array(buf)) : g.text) : (buf || new TextEncoder().encode(g.text).buffer));
+    } catch (e) { console.error(e); failed("could not be opened: " + ((e && e.message) || e)); }
+  }, 0);
+  const rd = new FileReader();
+  const bad = () => failed("could not be read");
+  rd.onload = () => {
+    try { got(rd.result); }
+    catch (e) { console.error(e); failed("could not be opened: " + ((e && e.message) || e)); }
+  };
+  rd.onerror = bad;
+  try { if (text) rd.readAsText(x.f); else rd.readAsArrayBuffer(x.f); } catch (e) { bad(); }
+}
+function dropRun(list) {
+  const quiet = list.length > 1, later = (f) => setTimeout(f, 0);      // (later: never from inside the box that is closing)
+  const projects = list.filter(x => x.kind === "project"), dxfs = list.filter(x => x.kind === "dxf");
+  let took = null, rep = null;
+  const over = () => { DROP.busy = false; later(dropNext); };
+  const finish = () => (quiet ? whenFree(() => { dropReport(list, took, rep); over(); }, true) : over());
+  const project = (k) => {
+    const x = projects[k];
+    if (!x) return dxfRead();
+    let told = false;
+    const done = (r) => {
+      if (told) return;
+      told = true;
+      x.ok = !!r.ok; x.text = r.text;
+      if (r.ok) { took = x; rep = r.rep || null; }
+      if (!r.ok && !r.cancel) return later(() => project(k + 1));
+      for (const y of projects.slice(k + 1)) y.text = "not opened: only one project at a time";
+      later(dxfRead);
+    };
+    dropRead(x, false, (buf) => {
+      const bytes = new Uint8Array(buf), how = { drop: true, quiet, done };
+      if (zprjFile(x.name, bytes)) zprjImport(x.name, buf, how); else openFile(x.name, bytes, x.path, undefined, how);      // (x.path: Round r38, a file the shell handed over; none for a drop on the window)
+    }, (why) => { if (!quiet) toast("That file could not be read: " + x.name); done({ ok: false, text: why }); });
+  };
+  const dxfRead = () => {
+    const got = [];
+    const next = (k) => {
+      const x = dxfs[k];
+      if (!x) return dxfAsk(got);
+      dropRead(x, true, (t) => { got.push({ x, name: x.name, text: String(t) }); next(k + 1); },
+        (why) => { x.text = why; if (!quiet) toast("That file could not be read: " + x.name); next(k + 1); });
+    };
+    next(0);
+  };
+  const dxfAsk = (got) => {
+    if (!got.length) return finish();
+    const done = (out) => {
+      got.forEach(({ x }, k) => { const r = out && out[k]; x.ok = !!(r && r.ok); x.text = r ? r.text : "not imported: cancelled"; });
+      later(finish);
+    };
+    whenFree(() => {
+      try { dxfImportBox({ x: window.innerWidth - 640, y: 120 }, got, { drop: true, keep: !!took, quiet, done }); }
+      catch (e) { console.error(e); done(got.map(() => ({ ok: false, text: "could not be imported" }))); }
+    });
+  };
+  project(0);
+}
+// the summary of a drop of several files; another box taking its place puts it up again after that one (closed by code, it stays closed)
+function dropReport(list, took, rep) {
+  const projects = list.filter(x => x.kind === "project"), dxfs = list.filter(x => x.kind === "dxf"), only = dxfs.length === list.length;
+  const names = (a) => a.map(x => esc(x.name)).join(", ");
+  let html = "";
+  if (projects.length > 1) html += "<p>Only one project can be opened at a time. Opened: <b>" + (took ? esc(took.name) : "none") + "</b>. Not opened: " + names(projects.filter(x => x !== took)) + ".</p>";
+  if (dxfs.length > 1) html += "<p>Imported " + dxfs.filter(x => x.ok).length + " of " + dxfs.length + " DXF files.</p>";
+  html += '<ul class="dropped">' + list.map(x => "<li><b>" + esc(x.name) + "</b>: " + esc(x.text) + "</li>").join("") + "</ul>";
+  if (rep) html += "<p><b>The report of " + esc(took.name) + "</b></p>" + zprjReportHTML(rep);
+  const show = () => askModal(only ? "Imported DXF Files" : "Dropped Files", html, [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }],
+    { wide: true, readonly: true, onGone: (replaced) => { if (replaced) setTimeout(() => whenFree(show, true), 0); } });
+  show();
 }
 const hasFiles = (e) => !!(e && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files"));
 /* (Round r20 continued (4), A10 p.64) a button or buttonhole type dragged from the Object Browser onto a placed button (in the 2D or
@@ -11745,7 +11914,7 @@ const GRADE_SMALL = ["#08306b", "#2171b5", "#4292c6", "#6baed6"], GRADE_LARGE = 
    its line drawn in that colour, its dashes and width kept, so smaller and larger are still told apart by the line, not the colour */
 function gradeLook(G, grp, z) {
   const L = gradeLookOf(G, grp, z);
-  return z.own && /^#[0-9a-fA-F]{6}$/.test(z.color) ? { ...L, color: z.color, own: true } : L;
+  return z.own && /^#[0-9a-fA-F]{6}$/.test(z.color) ? { ...L, color: safeColor(z.color, "#1a1a1a"), own: true } : L;
 }
 function gradeLookOf(G, grp, z) {
   const order = grp.sizes.map(x => x.id), at = order.indexOf(z.id), b = order.indexOf(grp.base);
@@ -12273,7 +12442,7 @@ function gradeTablePanel() {
   for (const r of rows) {
     const base = r.k === 0, off = base || r.z.lock;
     h += '<tr class="' + (r.z.id === act ? 'on' : '') + '"><td>' + esc(r.z.name) + (base ? ' (Base)' : '') + (r.z.lock ? ' (locked)' : '') + (r.z.id === act ? ' ◂' : '') + '</td>' +
-      cell("d", r.z.id, "x", r.dx, off) + cell("d", r.z.id, "y", r.dy, off) + cell("o", r.z.id, "x", r.ox, off) + cell("o", r.z.id, "y", r.oy, off) + '</tr>';
+      cell("d", esc(r.z.id), "x", r.dx, off) + cell("d", esc(r.z.id), "y", r.dy, off) + cell("o", esc(r.z.id), "x", r.ox, off) + cell("o", esc(r.z.id), "y", r.oy, off) + '</tr>';
   }
   h += '<tr class="all"><td>All</td><td></td><td></td>' + cell("all", 0, "x", 0) + cell("all", 0, "y", 0) + '</tr></tbody></table>';
   h += '<div class="note">Distance: from the base size. Offset: from the next size towards the base; typing it moves that size and every size beyond it. All: every offset alike.' +
@@ -12419,9 +12588,9 @@ function gradingReview(close) {
   if (!el) { el = document.createElement("div"); el.id = "review"; if (stage && stage.appendChild) stage.appendChild(el); }
   reviewSt.open = true;
   if (el.classList) el.classList.toggle("full", !!reviewSt.full);
-  const { grp, tiles, box } = gradingReviewTiles(G, ps), TW = reviewSt.w, TH = reviewSt.h, pad = 10;
+  const { grp, tiles, box } = gradingReviewTiles(G, ps), TW = Number(reviewSt.w), TH = Number(reviewSt.h), pad = 10;
   const k = Math.min((TW - 2*pad)/Math.max(1, box.x1 - box.x0), (TH - 2*pad)/Math.max(1, box.y1 - box.y0));
-  const nb = (id, n, icon) => S.ui.unbuilt ? '<button class="rv-b" disabled title="' + n + ' (not built yet)">' + svgIcon(icon) + '</button>' : '';
+  const nb = (id, n, icon) => S.ui.unbuilt ? '<button class="rv-b" disabled title="' + esc(n) + ' (not built yet)">' + svgIcon(icon) /* html-ok: a path written at each call below */ + '</button>' : '';
   el.innerHTML = '<div class="rv-tab"><span>Grading Review (2D) (Beta) \u00b7 ' + esc(grp.name) + '</span><button id="rv-x" title="Close: back to the 2D Pattern Window">\u00d7</button></div>' +
     '<div class="rv-top">W: <input type="text" inputmode="decimal" data-num="1" id="rv-w" min="40" max="2000" step="10" value="' + TW + '"> Pixels <label class="rv-link" title="Link: width and height change together"><input type="checkbox" id="rv-link"' + (reviewSt.link ? ' checked' : '') + '>' + LINK_ICON + '</label> H: <input type="text" inputmode="decimal" data-num="1" id="rv-h" min="40" max="2000" step="10" value="' + TH + '"> Pixels' +
       '<span class="rv-note">' + (ps.length === 1 ? esc(ps[0].name) : ps.length + " patterns") + ', every size at one scale. Click a size to show it in the 2D window.' + (ps.some(isGraded) ? '' : ' None of these patterns is graded yet: every size looks like the base.') + '</span></div>' +
@@ -12430,11 +12599,11 @@ function gradingReview(close) {
       '<button class="rv-b" id="rv-full" title="Full Screen">' + svgIcon(reviewSt.full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") + '</button>' +
       '<button class="rv-b" id="rv-save" title="Save Snapshot (the tiles as an SVG file)">' + svgIcon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6") + '</button>' +
       // Lock: a closed padlock while on (pressed, and the word in its title), an open one while off: not by colour alone
-      '<button class="rv-b' + (reviewSt.lock ? ' on' : '') + '" id="rv-lock" aria-pressed="' + reviewSt.lock + '" title="Lock (Camera): ' + (reviewSt.lock ? 'on, each size zooms and pans on its own' : 'off, every size zooms and pans together') + '">' +
+      '<button class="rv-b' + (reviewSt.lock ? ' on' : '') + '" id="rv-lock" aria-pressed="' + !!reviewSt.lock + '" title="Lock (Camera): ' + (reviewSt.lock ? 'on, each size zooms and pans on its own' : 'off, every size zooms and pans together') + '">' +
         svgIcon(reviewSt.lock ? "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3" : "M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0") + '</button>' +
       '<button class="rv-b" id="rv-info" title="Information Display">' + svgIcon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5v.5") + '</button>' +
     '</div><div class="rv-tiles">' +
-    tiles.map(t => '<button class="rv-tile' + (t.base ? ' base' : '') + (t.shown ? ' shown' : '') + '" data-z="' + t.z.id + '" title="' + esc(t.z.name) + (t.base ? ': the base size, as drawn' : '') + '">' +
+    tiles.map(t => '<button class="rv-tile' + (t.base ? ' base' : '') + (t.shown ? ' shown' : '') + '" data-z="' + esc(t.z.id) + '" title="' + esc(t.z.name) + (t.base ? ': the base size, as drawn' : '') + '">' +
       '<span class="rv-name"><i style="background:' + gradeLook(G, grp, t.z).color + '"></i>' + esc(t.z.name) + (t.base ? ' (base)' : '') + (t.shown ? ' \u00b7 Shown' : '') + '</span>' +
       '<svg width="' + TW + '" height="' + TH + '" viewBox="0 0 ' + TW + ' ' + TH + '">' + reviewSVG(t, box, k, TW, TH, pad, reviewCam(t.z.id)) + '<\/svg></button>').join("") +
     '</div></div>';
@@ -12478,7 +12647,7 @@ function reviewInfoMenu(e) {
 function reviewSave() {
   const G = S.grading, sel = selPieces(), ps = (sel.length ? sel : S.pieces.filter(p => p.on));
   if (!ps.length) return toast("No patterns to review");
-  const { tiles, box } = gradingReviewTiles(G, ps), TW = reviewSt.w, TH = reviewSt.h, pad = 10, gap = 12, head = 18;
+  const { tiles, box } = gradingReviewTiles(G, ps), TW = Number(reviewSt.w), TH = Number(reviewSt.h), pad = 10, gap = 12, head = 18;
   const k = Math.min((TW - 2*pad)/Math.max(1, box.x1 - box.x0), (TH - 2*pad)/Math.max(1, box.y1 - box.y0)), W2 = tiles.length*(TW + gap) - gap;
   const svg = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + W2 + '" height="' + (TH + head) + '" viewBox="0 0 ' + W2 + ' ' + (TH + head) + '">' +
     tiles.map((t, n) => '<g transform="translate(' + n*(TW + gap) + ',0)"><text x="' + TW/2 + '" y="13" font-family="sans-serif" font-size="12" text-anchor="middle">' + esc(t.z.name) + (t.base ? ' (base)' : '') + '</text>' +
@@ -12499,7 +12668,7 @@ const GPLUS = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><\/svg>';
 const GGEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/><\/svg>';
 const GOPEN = '<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><\/svg>', GSAVE = '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h8V4M8 20v-6h8v6"/><\/svg>';
 // a small sample of the line a size is drawn with
-const gradeSwatch = (look) => '<svg class="gsw" viewBox="0 0 22 10"><rect width="22" height="10" fill="#c6c6c6"/><line x1="1" y1="5" x2="21" y2="5" stroke="' + look.color + '" stroke-width="' + Math.max(1.6, look.width) + '"' + (look.dash.length ? ' stroke-dasharray="' + look.dash.map(v => v*0.7).join(" ") + '"' : '') + '/><\/svg>';
+const gradeSwatch = (look) => '<svg class="gsw" viewBox="0 0 22 10"><rect width="22" height="10" fill="#c6c6c6"/><line x1="1" y1="5" x2="21" y2="5" stroke="' + safeColor(look.color, "#1a1a1a") + '" stroke-width="' + Math.max(1.6, look.width) + '"' + (look.dash.length ? ' stroke-dasharray="' + look.dash.map(v => v*0.7).join(" ") + '"' : '') + '/><\/svg>';
 function gradingPanel(p) {
   const G = S.grading, grp = gGroup(G, p), act = gSize(G, G.active), nb = S.ui.unbuilt;
   // (Round r33 / 4) no size group yet: the panel says so and offers the first
@@ -12511,29 +12680,29 @@ function gradingPanel(p) {
     '<div class="gtop"><button class="gtb" id="g-newgrp" title="A new size group with one size, its base">+ Size Group</button><button class="gtb" id="g-add" title="Add a size at the end of ' + esc(grp.name) + '">+ Add</button><button class="gtb" id="g-assign"' + (sel.length ? '' : ' disabled') + ' title="Put the selected patterns into this size group">Assign</button></div>';
   for (const g of G.groups) {
     const graded = S.pieces.some(q => isGraded(q) && gGroup(G, q) === g);
-    h += '<div class="ggrp' + (g === grp ? ' cur' : '') + '" data-g="' + g.id + '"><span class="gname">▾ ' + esc(g.name) + '</span><span class="gacts">' +
-      btn("", GPLUS, "Add a size to " + esc(g.name)).replace('<button', '<button data-act="add" data-g="' + g.id + '"') +
+    h += '<div class="ggrp' + (g === grp ? ' cur' : '') + '" data-g="' + esc(g.id) + '"><span class="gname">▾ ' + esc(g.name) + '</span><span class="gacts">' +
+      btn("", GPLUS, "Add a size to " + esc(g.name)).replace('<button', '<button data-act="add" data-g="' + esc(g.id) + '"') +
       (nb ? btn("", GOPEN, "Open grading (not built yet)", true) : '') +
-      btn("", GTRASH, graded ? "Delete group: not while patterns are graded in it" : "Delete " + esc(g.name), graded).replace('<button', '<button data-act="delgrp" data-g="' + g.id + '"') +
+      btn("", GTRASH, graded ? "Delete group: not while patterns are graded in it" : "Delete " + esc(g.name), graded).replace('<button', '<button data-act="delgrp" data-g="' + esc(g.id) + '"') +
       (nb ? btn("", GSAVE, "Save grading (not built yet)", true) : '') +
-      btn("", GGEAR, "More for " + esc(g.name)).replace('<button', '<button data-act="menu" data-g="' + g.id + '"') + '</span></div>';
+      btn("", GGEAR, "More for " + esc(g.name)).replace('<button', '<button data-act="menu" data-g="' + esc(g.id) + '"') + '</span></div>';
     for (const z of g.sizes) {
       const base = z.id === g.base, look = gradeLook(G, g, z), lockedBase = graded && !base;
-      h += '<div class="gsz' + (z.id === G.active ? ' on' : '') + (z.hidden ? ' hid' : '') + '" data-zrow="' + z.id + '">' +
-        '<span class="chip' + (z.id === G.active ? ' on' : '') + (base ? ' base' : '') + '" data-z="' + z.id + '" title="' + (base ? 'Base size: the pattern as drawn' : 'Click to show and edit this size; right-click for more') + '">' + esc(z.name) + '</span>' +
-        '<label class="gswl" title="' + (look.own ? 'Its own colour: click to choose another (right-click the size for its default)' : 'Click to choose a colour of its own') + '">' + gradeSwatch(look) + '<input type="color" class="gcol" data-act="color" data-z="' + z.id + '" value="' + look.color + '"></label>' +
-        '<button class="gib" data-act="eye" data-z="' + z.id + '" title="' + (z.hidden ? "Hidden from Show Grading: click to show" : "Drawn with Show Grading: click to hide") + '">' + (z.hidden ? EYE0 : EYE) + '</button>' +
-        '<input type="checkbox" class="gbase" data-act="base" data-z="' + z.id + '"' + (base ? ' checked' : '') + (base || lockedBase ? ' disabled' : '') + ' title="' + (base ? 'The base size' : lockedBase ? "The base size can't change once patterns in this group are graded" : 'Make this the base size') + '">' +
+      h += '<div class="gsz' + (z.id === G.active ? ' on' : '') + (z.hidden ? ' hid' : '') + '" data-zrow="' + esc(z.id) + '">' +
+        '<span class="chip' + (z.id === G.active ? ' on' : '') + (base ? ' base' : '') + '" data-z="' + esc(z.id) + '" title="' + (base ? 'Base size: the pattern as drawn' : 'Click to show and edit this size; right-click for more') + '">' + esc(z.name) + '</span>' +
+        '<label class="gswl" title="' + (look.own ? 'Its own colour: click to choose another (right-click the size for its default)' : 'Click to choose a colour of its own') + '">' + gradeSwatch(look) + '<input type="color" class="gcol" data-act="color" data-z="' + esc(z.id) + '" value="' + safeColor(look.color, "#1a1a1a") + '"></label>' +
+        '<button class="gib" data-act="eye" data-z="' + esc(z.id) + '" title="' + (z.hidden ? "Hidden from Show Grading: click to show" : "Drawn with Show Grading: click to hide") + '">' + (z.hidden ? EYE0 : EYE) + '</button>' +
+        '<input type="checkbox" class="gbase" data-act="base" data-z="' + esc(z.id) + '"' + (base ? ' checked' : '') + (base || lockedBase ? ' disabled' : '') + ' title="' + (base ? 'The base size' : lockedBase ? "The base size can't change once patterns in this group are graded" : 'Make this the base size') + '">' +
         '<span class="gbl">' + (base ? '(Base)' : '') + '</span>' +
-        '<span class="gacts">' + (!base ? '<button class="gib' + (z.lock ? ' on' : '') + '" data-act="lock" data-z="' + z.id + '" aria-pressed="' + !!z.lock + '" title="' + (z.lock ? "Locked: its grading can't be changed. Click to unlock" : "Lock this size: its grading can't be changed") + '">' + GLOCK + (z.lock ? '<b class="glk">L</b>' : '') + '</button>' : '') +
-        btn("", GTRASH, base ? "The base size can't be deleted" : "Delete size " + esc(z.name), base || g.sizes.length < 2).replace('<button', '<button data-act="delsize" data-z="' + z.id + '"') + '</span></div>';
+        '<span class="gacts">' + (!base ? '<button class="gib' + (z.lock ? ' on' : '') + '" data-act="lock" data-z="' + esc(z.id) + '" aria-pressed="' + !!z.lock + '" title="' + (z.lock ? "Locked: its grading can't be changed. Click to unlock" : "Lock this size: its grading can't be changed") + '">' + GLOCK + (z.lock ? '<b class="glk">L</b>' : '') + '</button>' : '') +
+        btn("", GTRASH, base ? "The base size can't be deleted" : "Delete size " + esc(z.name), base || g.sizes.length < 2).replace('<button', '<button data-act="delsize" data-z="' + esc(z.id) + '"') + '</span></div>';
     }
   }
   h += '<details class="gmore"' + (p ? ' open' : '') + '><summary>More</summary>' +
     '<div class="btns" style="margin-bottom:5px"><button class="btn" id="g-review" title="Grading Review (2D): every size as a tile">Review</button></div>';
   if (p) {
     const t = gTable(G, p);
-    h += '<div class="row"><label>Rule table</label><select id="g-tab"><option value="">none</option>' + G.tables.map(x => '<option value="' + x.id + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + '</option>').join("") + '</select></div>' +
+    h += '<div class="row"><label>Rule table</label><select id="g-tab"><option value="">none</option>' + G.tables.map(x => '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + '</option>').join("") + '</select></div>' +
       '<div class="btns" style="margin-bottom:5px"><button class="btn" id="g-newtab">New Table…</button><button class="btn" id="g-rentab"' + (t ? '' : ' disabled') + '>Rename…</button><button class="btn" id="g-unused">Delete Unused</button></div>' +
       '<div class="note">' + (isGraded(p) ? Object.keys(p.grade.pts).length + ' grade points' + (t ? ' · ' + Object.keys(t.rules).length + ' rules in ' + esc(t.name) : '') +
         (act && act.id !== grp.base ? '. Size <b>' + esc(act.name) + '</b>: select a point and press an arrow key to edit its grading.' : '. Click a size to show and edit it.')
@@ -15619,6 +15788,12 @@ function keyArrow(e) {
   const d = { ArrowLeft: V(-step,0), ArrowRight: V(step,0), ArrowUp: V(0,-step), ArrowDown: V(0,step) }[e.key];
   push(); for (const p of freeSel()) mapPiece(p, (q) => add(q, d)); commit();
 }
+// (Round r35) a box over an open dialog takes the keys first: the dialog's own Esc (dlgEsc, a capture listener added when it opens) would close the dialog under it
+window.addEventListener("keydown", (e) => {
+  if (!modalNow || !dlgOpen()) return;
+  modalKey(e);
+  e.stopImmediatePropagation();
+}, true);
 window.addEventListener("keydown", (e) => {
   drawFlush();
   if (modalKey(e)) return;
@@ -17191,7 +17366,7 @@ function traceOp(op) {
   const list = traceShapes(), name = (TRACE_OPS.find(o => o[0] === op) || [])[1] || "Trace";
   if (!list.length) return toast("Click a pattern or an internal shape to select it, Shift+click for more");
   const made = traceOpPieces(op, list);
-  if (typeof made === "string") return void askModal("Information", made, [{ k: "ok", label: "OK", f: () => {} }]);
+  if (typeof made === "string") return void askModal("Information", esc(made), [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });      // (Round r35: its button had no name, and neither Enter nor Esc closed it)
   const shapes = made.map(q => ({ pts: q.pts, segs: q.segs, closed: true }));
   placeStart({ name, shapes, hint: "Click to Generate Patterns. Esc cancels", drop: (dv) => {
     push(name);
@@ -17268,7 +17443,7 @@ function tracePanel() {
     fill: "M11 6.34V4h10v16H11v-2.34A6 6 0 1 1 11 6.34z",                             // the outline of both, nothing inside
     trim: "M11 6.34A6 6 0 1 0 11 17.66zM13 4h8v16h-8z",                                 // the circle cut by the rectangle, which stands apart
     slice: "M9 6.34A6 6 0 1 0 9 17.66zM11 6.34A6 6 0 0 1 11 17.66zM14 4h8v16h-8v-2.34A6 6 0 0 0 14 6.34z" };   // three pieces, apart
-  const btn = ([k, n]) => '<button class="tp-op' + (S.traceOp === k ? ' on' : '') + '" data-op="' + k + '" title="' + n + '"' + (any ? '' : ' disabled') + '>' + svgIcon(icon[k]) + '<span>' + n + '</span></button>';
+  const btn = ([k, n]) => '<button class="tp-op' + (S.traceOp === k ? ' on' : '') + '" data-op="' + esc(k) + '" title="' + esc(n) + '"' + (any ? '' : ' disabled') + '>' + svgIcon(icon[k]) + '<span>' + esc(n) + '</span></button>';
   el.innerHTML = '<div class="tp-t"><span>Trace</span><button id="tp-fold" title="' + (fold ? "Show the panel" : "Fold the panel away") + '">' + (fold ? "\u2198" : "\u2196") + '</button></div>' +
     (fold ? '' : '<div class="tp-r"><span>Mode</span><span class="tp-sw">' + side("line", "Line") + side("shape", "Shape") + '</span></div>' +
       (mode === "shape" ? '<div class="tp-ops">' + TRACE_OPS.map(btn).join("") + '</div>' : ''));
@@ -17394,10 +17569,10 @@ function olinkToggle(p, sh) {
 function editLinkDialog() {
   hideMenu(); closeFlyouts();
   const rows = [];
-  for (const p of S.pieces) p.internals.forEach((sh, k) => { if (sh.olink) rows.push({ kind: "o", p, sh, name: esc(p.name) + ": internal line " + (k + 1) + " follows the outline" }); });
-  for (const lk of S.lineLinks || []) rows.push({ kind: "l", lk, name: "Linked lines " + lk.id + ": " + lk.m.length + " lines of " + esc([...new Set(lk.m.map(r => (byId(r.pid) || {}).name).filter(Boolean))].join(", ")) });
+  for (const p of S.pieces) p.internals.forEach((sh, k) => { if (sh.olink) rows.push({ kind: "o", p, sh, name: p.name + ": internal line " + (k + 1) + " follows the outline" }); });
+  for (const lk of S.lineLinks || []) rows.push({ kind: "l", lk, name: "Linked lines " + lk.id + ": " + lk.m.length + " lines of " + [...new Set(lk.m.map(r => (byId(r.pid) || {}).name).filter(Boolean))].join(", ") });
   if (!rows.length) return toast("There are no links: right-click an internal line ▸ Link to Pattern Outline, or select lines and press U");
-  const body = '<div class="note">Every link of this document. Unlink takes one away (one step).</div><table class="links">' + rows.map((r, k) => '<tr><td>' + r.name + '</td><td><button class="btn" id="el-u' + k + '">Unlink</button></td></tr>').join("") + '</table>';
+  const body = '<div class="note">Every link of this document. Unlink takes one away (one step).</div><table class="links">' + rows.map((r, k) => '<tr><td>' + esc(r.name) + '</td><td><button class="btn" id="el-u' + k + '">Unlink</button></td></tr>').join("") + '</table>';
   askModal("Edit Link", body, [{ k: "ok", n: "Close", primary: true, esc: true, f: () => {} }], { wide: true });
   rows.forEach((r, k) => { const b = document.getElementById("el-u" + k); if (b) b.onclick = () => {
     if (r.kind === "o") { push("Unlink from Pattern Outline"); delete r.sh.olink; } else { push("Unlink Lines"); S.lineLinks = S.lineLinks.filter(x => x !== r.lk); }
@@ -17445,11 +17620,35 @@ function drawLineLinks() {
    (drapeOut()): its points as 32-bit numbers in base64, with a key of the pattern's
    shape and the cloth density, so a drape is only put back on the very mesh it was
    made on (drapeTake()).
-   A QUESTION THAT MUST BE ANSWERED (askModal()): a box over everything, closed only by
-   one of its buttons.
+   A BOX OVER EVERYTHING (askModal()). A question that must be answered is closed only by
+   one of its buttons (or their keys). One that only tells something (opts.readonly; Round
+   r35) is closed by a press and release outside it too, as its Esc button does.
    ================================================================ */
 let modalNow = null;
-function closeModal() { const m = modalNow; modalNow = null; if (m && m.host && m.host.remove) m.host.remove(); }
+/* picked: true, one of its buttons closed it; else its opts.onGone(replaced) hears of it: replaced is true when another box took its
+   place (askModal() says "replaced"), false when code closed it */
+function closeModal(picked) {
+  const m = modalNow; modalNow = null;
+  if (!m) return;
+  if (m.host && m.host.remove) m.host.remove();
+  // (Round r35) a box that came over a dialog gives the keyboard back to the field it took it from
+  const b = m.back;
+  if (b && b.focus && dlgOpen() && dlg.contains(b)) b.focus({ preventScroll: true });
+  freeSoon();
+  if (picked !== true && m.gone) m.gone(picked === "replaced");
+}
+/* (Round r36) What waits until nothing is open that it would take the place of (a dropped file's box): a dialog that takes input or a
+   question; alone: any box at all (the drop's summary). hideDlg() and closeModal() let the next one go. */
+const FREE_WAIT = [];
+const boxFree = (alone) => !recoverPending && !dlgKeeps() && (!modalNow || (!alone && modalNow.readonly));
+function whenFree(f, alone) { if (boxFree(alone)) f(); else FREE_WAIT.push({ f, alone }); }
+function freeSoon() { if (FREE_WAIT.length && typeof setTimeout === "function") setTimeout(freeNext, 0); }
+function freeNext() {
+  const k = FREE_WAIT.findIndex(w => boxFree(w.alone));
+  if (k < 0) return;
+  const [w] = FREE_WAIT.splice(k, 1);
+  try { w.f(); } finally { freeSoon(); }
+}
 // buttons: [{ k, n, f, primary, esc }]. Enter is the primary button, Esc the one marked esc (if any).
 // Help → About: what this is, and the terms it comes under
 const ABOUT = "A free pattern-drafting program: a 2D pattern window and a 3D window, running on your own machine.<br><br>" +
@@ -17470,7 +17669,7 @@ const BACKRONYM = "Garment Utility for Sewing, Simulation &amp; Engineering Tool
 const brandHead = (html) => '<div class="mhead"><div class="lockup">' + BRAND_MARK + BRAND_WORD + '</div><div>' + html + '</div></div>';
 function aboutDialog() {
   const ver = APP_VERSION ? '<br><b>Version ' + esc(APP_VERSION) + '</b>' + (/beta|alpha|rc/i.test(APP_VERSION) ? ' (a test version)' : '') + '<span id="ab-build"></span>' : "";
-  askModal(APP_TITLE, brandHead('<b>' + APP_LONG + '</b><br><i>' + BACKRONYM + '</i>' + ver) + ABOUT, [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }]);
+  askModal(APP_TITLE, brandHead('<b>' + APP_LONG + '</b><br><i>' + BACKRONYM + '</i>' + ver) + ABOUT, [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }], { readonly: true });
   // the desktop app knows when it was built and from which commit
   if (DESK && DESK.info) DESK.info().then((i) => { const el = document.getElementById("ab-build"); if (el && i) el.textContent = i.build ? ", built " + i.build + (i.commit ? " from " + i.commit : "") : ", run from source"; }).catch(() => {});
 }
@@ -17495,7 +17694,7 @@ const resLockHint = () => lockLine("Under " + BROWSER_LIMIT.res + " mm: only in 
 /* (Round r32) What a browser asks for that is the desktop app's only: a short box, the lock, why, and the way to the download page. Returns true */
 function deskOnly(what) {
   askModal("Only in the desktop app", '<p class="locked">' + LOCK_SVG + " <b>" + esc(what) + "</b></p><p>Only in the desktop app: this is too heavy for a browser and could crash the tab. The desktop app is free:</p>",
-    [...(DOWNLOAD_URL ? [{ k: "get", n: "Get the Desktop App", primary: true, f: () => window.open(DOWNLOAD_URL, "_blank", "noopener") }] : []), { k: "ok", n: "OK", esc: true, f: () => {} }]);
+    [...(DOWNLOAD_URL ? [{ k: "get", n: "Get the Desktop App", primary: true, f: () => window.open(DOWNLOAD_URL, "_blank", "noopener") }] : []), { k: "ok", n: "OK", esc: true, f: () => {} }], { readonly: true });
   return true;
 }
 const WELCOME_KEY = "pdraft:welcome", ERR_KEEP = 20, STEPS_KEPT = 10;
@@ -17535,7 +17734,7 @@ function copyText(text) {
 function openFeedback() {
   if (DESK && DESK.openFeedback) return DESK.openFeedback().catch((e) => toast("The feedback link could not be opened: " + deskErr(e), 7000));
   if (!FEEDBACK_URL) return toast("No feedback link is set in this copy");
-  if (/^mailto:/i.test(FEEDBACK_URL)) location.href = FEEDBACK_URL; else window.open(FEEDBACK_URL, "_blank", "noopener");
+  if (/^mailto:/i.test(FEEDBACK_URL)) location.href = FEEDBACK_URL; /* html-ok: config.js's own mailto address */ else window.open(FEEDBACK_URL, "_blank", "noopener");
 }
 // Help ▸ Send Feedback: the bug information to the clipboard, said so, then the feedback link
 function sendFeedback() {
@@ -17544,7 +17743,7 @@ function sendFeedback() {
     askModal("Send Feedback", (ok ? "The bug information below is <b>on the clipboard</b>: paste it into your message (Ctrl+V)," : "The bug information could not be put on the clipboard: select it below and copy it (Ctrl+C), then paste it into your message,") +
       " with what you did and what happened. It holds no pattern and nothing about you.<pre class=\"bug\">" + esc(text) + "</pre>" +
       (FEEDBACK_URL ? "The feedback link opens now" + (/^mailto:/i.test(FEEDBACK_URL) ? " in your e-mail program." : " in your web browser.") : "No feedback link is set in this copy."),
-      [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }, ...(FEEDBACK_URL ? [{ k: "again", n: "Open the Link Again", f: openFeedback }] : [])], { wide: true });
+      [{ k: "ok", n: "OK", primary: true, esc: true, f: () => {} }, ...(FEEDBACK_URL ? [{ k: "again", n: "Open the Link Again", f: openFeedback }] : [])], { wide: true, readonly: true });
     if (FEEDBACK_URL) openFeedback();
     return ok;
   }));
@@ -17577,7 +17776,7 @@ function saveBugReport() {
 function welcomeDialog(once) {
   if (once) { let off = null; try { off = localStorage.getItem(WELCOME_KEY); } catch (e) {} if (off === "off") return false; }
   hideMenu(); closeFlyouts();
-  const k = (id) => keyOf(id) ? " (" + keyOf(id) + ")" : "";
+  const k = (id) => keyOf(id) ? " (" + esc(keyOf(id)) + ")" : "";
   let off = !once;                                            // the tick, followed as it changes (the box is gone when a button's f runs)
   const tries = [
     "<b>Draw a pattern</b>: pick Polygon" + k("tool:polygon") + " on the 2D toolbar and click its corners, then the first point again; or drag a Rectangle" + k("tool:rectangle") + ".",
@@ -17670,29 +17869,73 @@ function openExample(e, sure) {
   openLoaded(e.name, JSON.parse(JSON.stringify(e.doc)), null, true);
   if (e.doc.scene && e.doc.scene.avatar && S.ui.layout !== "both") setLayout("both");
 }
-// opts.wide: a wider box (the welcome, the bug information)
+// title: plain text, escaped here and never by the caller (Round r36); text: HTML, its caller escapes what it puts in
+// opts.wide: a wider box (the welcome, the bug information); opts.readonly: it only tells something, nothing in it can be lost
 function askModal(title, text, buttons, opts) {
-  closeModal();
+  closeModal("replaced");
   const host = document.createElement("div"), box = document.createElement("div"), bar = document.createElement("div");
   host.id = "modal"; box.className = "mbox" + (opts && opts.wide ? " wide" : ""); bar.className = "da";
-  box.innerHTML = '<div class="dt">' + esc(title) + '</div><div class="mtext">' + text + '</div>';
-  for (const b of buttons) { const el = document.createElement("button"); el.className = "btn" + (b.primary ? " pri" : ""); el.textContent = b.n; el.onclick = () => modalPick(b.k); bar.appendChild(el); }
+  // (Round r35) the text takes the focus, so that PageUp / PageDown scroll it; the box itself keeps it on a press on the title or the bar
+  box.tabIndex = -1;
+  box.innerHTML = '<div class="dt">' + esc(title) + '</div><div class="mtext" tabindex="0">' + text + '</div>'; /* html-ok: each askModal() call's text is traced by the lint where it is asked */
+  let first = null;
+  for (const b of buttons) {
+    const el = document.createElement("button"); el.className = "btn" + (b.primary ? " pri" : ""); el.textContent = b.n; el.onclick = () => modalPick(b.k); bar.appendChild(el);
+    if (b.primary || (b.esc && !first)) first = el;
+  }
   box.appendChild(bar); host.appendChild(box); document.body.appendChild(host);
-  modalNow = { host, title, buttons };
+  modalNow = { host, title, buttons, readonly: !!(opts && opts.readonly), gone: opts && opts.onGone, back: document.activeElement };
+  modalBackdrop(modalNow);
+  (first || box).focus({ preventScroll: true });
+}
+/* (Round r35) The dark round a box: the press and the release must both be on it, so a selection dragged out of the text, or the
+   scrollbar's thumb let go outside, closes nothing. A question ignores it, and keeps the keyboard. */
+function modalBackdrop(m) {
+  let down = false;
+  m.host.addEventListener("mousedown", (e) => {
+    down = e.button === 0 && e.target === m.host;
+    if (e.target === m.host) e.preventDefault();             // (the focus stays in the box)
+  });
+  m.host.addEventListener("mouseup", (e) => {
+    const hit = down && e.button === 0 && e.target === m.host;
+    down = false;
+    if (!hit || !m.readonly || modalNow !== m) return;
+    const b = m.buttons.find(x => x.esc) || m.buttons.find(x => x.primary);
+    if (b) modalPick(b.k);
+  });
 }
 function modalPick(k) {
   const m = modalNow, b = m && m.buttons.find(x => x.k === k);
   if (!b) return false;
-  closeModal(); b.f();
+  closeModal(true); b.f();
   return true;
 }
-// a key while a question is open: true if the key was the question's
+/* a key while a box is open: true if the key was the box's (none reaches the program behind it). Enter is the button with the focus,
+   else the primary one; Esc the one marked esc. (Round r35) With the focus in the box the keys that scroll it work, Space presses what
+   has the focus, Ctrl+C copies what is selected, and Tab goes round within the box. */
+const MODAL_PASS = [" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 function modalKey(e) {
-  if (!modalNow) return false;
-  const b = e.key === "Enter" ? modalNow.buttons.find(x => x.primary) : e.key === "Escape" ? modalNow.buttons.find(x => x.esc) : null;
-  if (e.preventDefault) e.preventDefault();
+  const m = modalNow;
+  if (!m) return false;
+  const at = document.activeElement, inside = !!at && m.host.contains(at), stop = () => { if (e.preventDefault) e.preventDefault(); };
+  if (e.key === "Tab") { stop(); modalTab(m, at, e.shiftKey); return true; }
+  if (e.key === "Enter" && e.repeat) { stop(); return true; }            // (the Enter that opened the box, still held, doesn't answer it)
+  if (e.key === "Enter" && inside && at.tagName === "BUTTON") return true;      // (the browser presses the button with the focus)
+  if (inside && (e.ctrlKey || e.metaKey) && String(e.key).toUpperCase() === "C") {
+    if (MAC && DESK && DESK.edit) { stop(); DESK.edit("copy"); }        // (the desktop app on a Mac has no Edit menu to do it)
+    return true;
+  }
+  if (inside && !e.ctrlKey && !e.metaKey && !e.altKey && MODAL_PASS.includes(e.key)) return true;
+  const b = e.key === "Enter" ? m.buttons.find(x => x.primary) : e.key === "Escape" ? m.buttons.find(x => x.esc) : null;
+  stop();
   if (b) modalPick(b.k);
   return true;
+}
+function modalTab(m, at, back) {
+  const els = [...m.host.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')].filter(el => !el.disabled);
+  if (!els.length) return;
+  const k = els.indexOf(at), next = k < 0 ? (back ? els.length - 1 : 0) : (k + (back ? els.length - 1 : 1)) % els.length;
+  els[next].focus();
 }
 
 /* ---- a new document ---- */
@@ -17716,12 +17959,14 @@ function blankDoc() {
 // does the document hold work that is in no file?
 const unsavedWork = () => !!S.dirty && (S.pieces.length > 0 || S.undo.length > 0);
 // before the document is replaced (New, Open): ask about unsaved work, then go on, or not
-function askUnsaved(what, go) {
+// not (optional): it was not gone on with (Cancel, a save cancelled or failed, the question gone unanswered)
+function askUnsaved(what, go, not) {
   if (!unsavedWork()) return go();
+  const no = () => { if (typeof not === "function") not(); };
   askModal("Unsaved changes", "This document has changes that are not saved in a file. Save them before you " + esc(what) + "?", [
-    { k: "save", n: "Save", primary: true, f: () => saveDoc(false, go) },
+    { k: "save", n: "Save", primary: true, f: () => saveDoc(false, go, no) },
     { k: "discard", n: "Don’t Save", f: go },
-    { k: "cancel", n: "Cancel", esc: true, f: () => {} }]);
+    { k: "cancel", n: "Cancel", esc: true, f: no }], { onGone: no });
 }
 
 /* ---- recovering what a session left unsaved ---- */
@@ -17796,7 +18041,7 @@ function recoverChoice(yes) {
 
 /* ---- the history timeline, in the file ---- */
 const HIST_KEYS = ["seams", "lib", "layout", "stitches", "guides", "measures", "grading", "links", "tacks", "buttons", "pipings", "bindings", "glues"];
-const histKeep = () => (S.prefs && Number.isInteger(S.prefs.histKeep) ? S.prefs.histKeep : 50);
+const histKeep = () => (S.prefs && Number.isInteger(S.prefs.histKeep) ? Number(S.prefs.histKeep) : 50);
 // what changed from one state of the document to the next (prev = null: everything)
 function histDelta(prev, cur) {
   const out = {}, J = canonJSON;
@@ -18387,11 +18632,16 @@ function drawPreview() {
   ctx.restore(); ctx.setLineDash([]);
 }
 function hideDlg() {
+  keyRecEnd();
   dlg.style.display = "none"; dlg.innerHTML = ""; dlg.onchange = null; dlg.oninput = null;
   dlgPreviews = false;
   if (dlgPreview) setPreview(null);
   if (dlgEsc) { window.removeEventListener("keydown", dlgEsc, true); dlgEsc = null; }
+  const gone = dlgGone; dlgGone = null;
+  freeSoon();
+  if (gone) gone();
 }
+let dlgGone = null;                                          // (Round r36) numDialog()'s opts.onGone: closed, and not by OK
 const dlgOpen = () => dlg.style.display === "block";
 /* Every dialog is moved by its title bar (Round F / 5): it stays inside the window, and where it was left is remembered for
    the session, per kind of dialog (its title before a " — " and the name after it, and its class): a dialog of that kind
@@ -18414,7 +18664,19 @@ if (dlg.addEventListener) {
   });
   window.addEventListener("pointermove", (e) => { if (!dlgDrag) return; const p = dlgMoveTo(e.clientX - dlgDrag.dx, e.clientY - dlgDrag.dy); if (dlgDrag.key) dlgPos.set(dlgDrag.key, p); });
   window.addEventListener("pointerup", () => { dlgDrag = null; });
-  if (typeof MutationObserver === "function") new MutationObserver(() => { if (!dlgOpen()) return; const k = dlgKey(), p = k && dlgPos.get(k); if (p) dlgMoveTo(p[0], p[1]); }).observe(dlg, { childList: true });
+  if (typeof MutationObserver === "function") new MutationObserver(() => { if (!dlgOpen()) return; const k = dlgKey(); dlgFit(k && dlgPos.get(k)); }).observe(dlg, { childList: true });
+  // (Round r35) and it stays inside when the window shrinks or the dialog grows (another page, a message, a preview)
+  window.addEventListener("resize", () => dlgFit());
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => requestAnimationFrame(() => dlgFit())).observe(dlg);
+}
+/* (Round r35) the dialog put inside the window, at `to` or where it is. It is measured at the window's left edge: further right its width
+   would be squeezed by the edge it is being moved away from. */
+function dlgFit(to) {
+  if (!dlgOpen() || dlgDrag) return;
+  const r = dlg.getBoundingClientRect(), body = dlg.querySelector(".db"), top = body ? body.scrollTop : 0;
+  dlg.style.left = "0px";
+  dlgMoveTo(to ? to[0] : r.left, to ? to[1] : r.top);
+  if (body && body.scrollTop !== top) body.scrollTop = top;
 }
 /* fields: [{k, label, val, unit, step}], opts.checks: [{k, label, val}], opts.selects: [{k, label, val, options: [[value, text]]}], opts.colors: [{k, label, val}]
    -> onOk({k: number | boolean | string}); opts.onCancel(): Cancel or Esc (not when another dialog takes its place)  */
@@ -18457,39 +18719,43 @@ function numDialog(title, fields, at, onOk, opts) {
   opts = opts || {};
   const rd = opts.radio || null;
   const lk = opts.link && typeof opts.link === "object" ? opts.link : null, linkAfter = lk ? lk.keys[lk.keys.length - 1] : null;
-  const linkHTML = !opts.link ? '' : lk ? '<label class="lk" title="Linked: width and height change together"><input type="checkbox" id="dlg-link"' + (lk.on !== false ? ' checked' : '') + '> ' + LINK_ICON + ' ' + (lk.label || "Link") + '</label>'
+  const linkHTML = !opts.link ? '' : lk ? '<label class="lk" title="Linked: width and height change together"><input type="checkbox" id="dlg-link"' + (lk.on !== false ? ' checked' : '') + '> ' + LINK_ICON + ' ' + esc(lk.label || "Link") + '</label>'
     : '<label class="lk"><input type="checkbox" id="dlg-link" checked> Keep proportions</label>';
   hideMenu(); closeFlyouts(); hideDlg();
-  dlg.innerHTML = '<div class="dt">' + title + '</div><div class="db">' +
-    (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') +
-    (opts.colors || []).map(c => '<label class="dc"><span>' + c.label + '</span><input type="color" data-col="' + c.k + '" value="' + c.val + '"></label>').join("") +
-    (opts.selects || []).map(c => '<div class="df"><label>' + c.label + '</label><select data-s="' + c.k + '">' +
-      c.options.map(([v, t]) => '<option value="' + v + '"' + (v === c.val ? ' selected' : '') + '>' + t + '</option>').join("") + '</select></div>').join("") +
+  // (Round r36) the title is plain text, as askModal()'s and askText()'s are. (Round r37) So are the labels, options, units and the hint:
+  // escaped here, once, so a caller never escapes one; opts.resLock is the one fixed line of markup a hint can have
+  dlg.innerHTML = '<div class="dt">' + esc(title) + '</div><div class="db">' +
+    (opts.hint || opts.resLock ? '<div class="hint">' + esc(opts.hint || "") + (opts.resLock ? resLockHint() : '') + '</div>' : '') +
+    (opts.colors || []).map(c => '<label class="dc"><span>' + esc(c.label) + '</span><input type="color" data-col="' + esc(c.k) + '" value="' + safeColor(c.val, "#000000") + '"></label>').join("") +
+    (opts.selects || []).map(c => '<div class="df"><label>' + esc(c.label) + '</label><select data-s="' + esc(c.k) + '">' +
+      c.options.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === c.val ? ' selected' : '') + '>' + esc(t) + '</option>').join("") + '</select></div>').join("") +
     fields.map((f, i) => {
-      const off = rd && f.g && f.g !== rd.val ? ' disabled' : '', gA = f.g ? ' data-g="' + f.g + '"' : '';
+      const off = rd && f.g && f.g !== rd.val ? ' disabled' : '', gA = f.g ? ' data-g="' + esc(f.g) + '"' : '';
       // f.options: a list instead of a number ([[value, text]]); f.ro: shown and not typed in; f.col: the label on a
       // chip of that colour (f.ink its text colour), so the field is tied to what the preview draws in that colour;
       // f.same: on the row of the field before it
       // f.radios: a list field shown as a row of radio buttons
-      const input = f.options && f.radios ? '<span class="w rds" data-i="' + i + '" data-radios="1"' + gA + '>' + f.options.map(([v, t]) => '<label class="rd"><input type="radio" name="dlg-f' + i + '" value="' + v + '"' + (v === f.val ? ' checked' : '') + off + '> ' + t + '</label>').join("") + '</span>'
-        : f.options ? '<select data-i="' + i + '"' + off + gA + (f.ro ? ' disabled class="ro"' : '') + '>' + f.options.map(([v, t]) => '<option value="' + v + '"' + (v === f.val ? ' selected' : '') + '>' + t + '</option>').join("") + '</select>'
-        : (f.range ? '<input type="range" class="rg" data-rg="' + i + '" min="' + f.range[0] + '" max="' + f.range[1] + '" step="any" value="' + f.val + '"' + off + '>' : '') +
-          (f.unit === "%" ? '<input type="text" inputmode="decimal" data-num="1" data-pct="1" data-i="' + i + '" value="' + pctText(f.val) + '"' : '<input type="text" inputmode="decimal" data-num="1" step="' + (f.step || 0.1) + '" data-i="' + i + '" value="' + f.val + '"') + off + gA + (f.ro ? ' readonly tabindex="-1" class="ro"' : '') + '>' +
+      const input = f.options && f.radios ? '<span class="w rds" data-i="' + i + '" data-radios="1"' + gA + '>' + f.options.map(([v, t]) => '<label class="rd"><input type="radio" name="dlg-f' + i + '" value="' + esc(v) + '"' + (v === f.val ? ' checked' : '') + off + '> ' + esc(t) + '</label>').join("") + '</span>'
+        : f.options ? '<select data-i="' + i + '"' + off + gA + (f.ro ? ' disabled class="ro"' : '') + '>' + f.options.map(([v, t]) => '<option value="' + esc(v) + '"' + (v === f.val ? ' selected' : '') + '>' + esc(t) + '</option>').join("") + '</select>'
+        : (f.range ? '<input type="range" class="rg" data-rg="' + i + '" min="' + esc(f.range[0]) + '" max="' + esc(f.range[1]) + '" step="any" value="' + esc(f.val) + '"' + off + '>' : '') +
+          (f.unit === "%" ? '<input type="text" inputmode="decimal" data-num="1" data-pct="1" data-i="' + i + '" value="' + esc(pctText(f.val)) + '"' : '<input type="text" inputmode="decimal" data-num="1" step="' + esc(f.step || 0.1) + '" data-i="' + i + '" value="' + esc(f.val) + '"') + off + gA + (f.ro ? ' readonly tabindex="-1" class="ro"' : '') + '>' +
           // (Round r33 / 3) f.spin: a stepper, one f.step up or down (f.min / f.max hold it)
-          (f.spin && !f.options ? '<span class="spin"><button type="button" class="sp" data-sp="' + i + '" data-d="1" title="Up" aria-label="' + f.label + ': up">\u25b2</button><button type="button" class="sp" data-sp="' + i + '" data-d="-1" title="Down" aria-label="' + f.label + ': down">\u25bc</button></span>' : '');
-      const lab = f.col ? '<label><span class="lc" style="background:' + f.col + ';color:' + (f.ink || "#111") + '">' + f.label + '</span></label>' : '<label>' + f.label + '</label>';
-      const cell = lab + input + '<span class="u">' + (f.unit || "") + '</span>';
+          (f.spin && !f.options ? '<span class="spin"><button type="button" class="sp" data-sp="' + i + '" data-d="1" title="Up" aria-label="' + esc(f.label) + ': up">\u25b2</button><button type="button" class="sp" data-sp="' + i + '" data-d="-1" title="Down" aria-label="' + esc(f.label) + ': down">\u25bc</button></span>' : '');
+      const lab = f.col ? '<label><span class="lc" style="background:' + safeColor(f.col) + ';color:' + safeColor(f.ink || "#111", "#111") + '">' + esc(f.label) + '</span></label>' : '<label>' + esc(f.label) + '</label>';
+      const cell = lab + input + '<span class="u">' + esc(f.unit || "") + '</span>';
       const next = fields[i + 1], open = !f.same, close = !(next && next.same);
-      return (open ? (f.head ? '<h3>' + f.head + '</h3>' : '') +
+      return (open ? (f.head ? '<h3>' + esc(f.head) + '</h3>' : '') +
         // opts.radio: a choice of one between groups of fields (f.g names a field's group); a group not chosen is greyed
-        (rd && f.g && (i === 0 || fields[i - 1].g !== f.g) ? '<label class="lk rd"><input type="radio" name="dlg-radio" data-r="' + f.g + '"' + (rd.val === f.g ? ' checked' : '') + '> ' + (rd.groups.find(x => x[0] === f.g) || [0, f.g])[1] + '</label>' : '') +
+        (rd && f.g && (i === 0 || fields[i - 1].g !== f.g) ? '<label class="lk rd"><input type="radio" name="dlg-radio" data-r="' + esc(f.g) + '"' + (rd.val === f.g ? ' checked' : '') + '> ' + esc((rd.groups.find(x => x[0] === f.g) || [0, f.g])[1]) + '</label>' : '') +
         '<div class="df' + (f.ro ? ' dro' : '') + '">' : '') + cell + (close ? '</div>' : '') + (linkAfter === f.k ? linkHTML : '');
     }).join("") +
     (opts.link && !linkAfter ? linkHTML : '') +
-    (opts.checks || []).map(c => '<label class="lk"><input type="checkbox" data-c="' + c.k + '"' + (c.val ? ' checked' : '') + '> ' + c.label + '</label>').join("") +
+    (opts.checks || []).map(c => '<label class="lk"><input type="checkbox" data-c="' + esc(c.k) + '"' + (c.val ? ' checked' : '') + '> ' + esc(c.label) + '</label>').join("") +
+    '</div>' +
+    // (Round r35) outside the scrolling body: what is wrong (OK is off while it shows) and the buttons
     (opts.check ? '<div class="derr" id="dlg-err" role="alert"></div>' : '') +
     '<div class="da">' + (opts.reset ? '<button class="btn" id="dlg-reset" style="margin-right:auto">Reset</button>' : '') + '<button class="btn" id="dlg-ok">OK</button>' +
-    '<button class="btn" id="dlg-x">Cancel</button></div></div>';
+    '<button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.className = (opts.wide ? "wide" : "") + (opts.cls ? " " + opts.cls : "");
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
@@ -18588,6 +18854,7 @@ function numDialog(title, fields, at, onOk, opts) {
     const out = read();
     if (opts.check && checkNow()) return;
     if (fields.some(f => !f.options && !isFinite(out[f.k]) && !(rd && f.g && f.g !== out[rd.k]))) return hideDlg();
+    dlgGone = null;                                          // (answered)
     hideDlg(); histNote(title); onOk(out);
   };
   const cancel = () => { hideDlg(); if (opts.onCancel) opts.onCancel(); };
@@ -18601,6 +18868,7 @@ function numDialog(title, fields, at, onOk, opts) {
     if (e.key === "Escape") { e.preventDefault(); cancel(); }
   }));
   dlgEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); cancel(); } };
+  dlgGone = typeof opts.onGone === "function" ? opts.onGone : null;
   window.addEventListener("keydown", dlgEsc, true);
   setTimeout(() => { if (ins[0]) { ins[0].focus(); if (ins[0].select) ins[0].select(); } }, 0);
 }
@@ -18614,8 +18882,8 @@ function askText(title, val, onOk, opts) {
   const fields = opts.fields || [];
   dlg.innerHTML = '<div class="dt">' + esc(title) + '</div><div class="db">' +
     '<div class="df"><input type="text" id="dlg-t" style="width:236px" value="' + esc(val || "") + '"></div>' + (opts.note ? '<div class="note" style="max-width:260px">' + esc(opts.note) + '</div>' : "") +
-    fields.map((f, i) => '<div class="df"><label>' + f.label + '</label><input type="text" inputmode="decimal" data-num="1" step="' + (f.step || 0.1) + '" data-i="' + i + '" value="' + f.val + '"><span class="u">' + (f.unit || "") + '</span></div>').join("") +
-    '<div class="da"><button class="btn" id="dlg-ok">OK</button><button class="btn" id="dlg-x">Cancel</button></div></div>';
+    fields.map((f, i) => '<div class="df"><label>' + esc(f.label) + '</label><input type="text" inputmode="decimal" data-num="1" step="' + esc(f.step || 0.1) + '" data-i="' + i + '" value="' + esc(f.val) + '"><span class="u">' + esc(f.unit || "") + '</span></div>').join("") + '</div>' +
+    '<div class="da"><button class="btn" id="dlg-ok">OK</button><button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.className = "wide";
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect(), at = opts.at || { x: window.innerWidth/2 - 130, y: window.innerHeight/2 - 60 };
@@ -18749,18 +19017,28 @@ function keyPressed(e) {
   }
   return { k: c.replace(/^Cmd\+/, "Ctrl+") };
 }
+/* (Round r36) the one field that is recording: calling it ends that, with the key it had. Settings' own Esc stands back while there is
+   one; it ends with the next field clicked, with another page and with the dialog (a recorder left behind took the next key pressed
+   in the program and changed the shortcut). */
+let keyRec = null;
+function keyRecEnd() { if (keyRec) keyRec(); }
 function keyPageWire() {
-  const redraw = () => { const p = dlg.querySelector('[data-page="keys"]'); if (p) { p.innerHTML = keyPageHTML(); keyPageWire(); } };
+  const redraw = () => { keyRecEnd(); const p = dlg.querySelector('[data-page="keys"]'); if (p) { p.innerHTML = keyPageHTML(); keyPageWire(); } };
   dlg.querySelectorAll("[data-key]").forEach(b => { b.onclick = () => {
+    keyRecEnd();
+    const was = b.textContent;
     b.textContent = "Press a key…";
+    const end = () => { window.removeEventListener("keydown", take, true); keyRec = null; b.textContent = was; };
     const take = (e) => {
-      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-      e.preventDefault(); e.stopPropagation(); window.removeEventListener("keydown", take, true);
-      if (e.key === "Escape") return redraw();
+      if (keyRec !== end || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      end();
+      if (e.key === "Escape") return;                        // (kept: the field stays as it was, with the focus, where the page is scrolled to)
       const p = keyPressed(e), why = p.why || keySet(b.dataset.key, p.k);
       if (why) toast(why, 5000);
       redraw();
     };
+    keyRec = end;
     window.addEventListener("keydown", take, true);
   }; });
   dlg.querySelectorAll("[data-keyreset]").forEach(b => { b.onclick = () => { const r = keyTable().find(x => keyPrefId(x) === b.dataset.keyreset); if (r && r.k0 !== undefined) keySet(b.dataset.keyreset, r.k0); redraw(); }; });
@@ -18830,11 +19108,11 @@ function settingsDialog(at) {
     '<div class="hint">Only with two or more colorways (Production ▸ Colorway), for a fabric, button, buttonhole or topstitch that is each colorway’s own. "Offer All" changes the current colorway and shows a button to give the change to every colorway.</div>' +
     (DESK && DESK.updates ? '<h3>Updates</h3><label class="lk"><input type="checkbox" data-p="updateCheck"' + (P0.updateCheck !== false ? ' checked' : '') + '> Check for updates on start: asks where the versions are published whether a newer one is out (nothing else is sent; Help \u25b8 Check for Updates\u2026 asks at any time)</label>' : '') +
     pg("ui2") + '<h3>Colors</h3><table>' +
-    COLORS.map(([k, name]) => '<tr><td>' + name + '</td><td><input type="color" data-col="' + k + '" value="' + P0.colors[k] + '"></td></tr>').join("") +
-    '<tr><td>Notch (this document)</td><td><input type="color" data-notch="1" value="' + S.notch.color + '"></td></tr></table>' +
+    COLORS.map(([k, name]) => '<tr><td>' + name + '</td><td><input type="color" data-col="' + k + '" value="' + safeColor(P0.colors[k], "#000000") + '"></td></tr>').join("") +
+    '<tr><td>Notch (this document)</td><td><input type="color" data-notch="1" value="' + safeColor(S.notch.color, "#ff0000") + '"></td></tr></table>' +
     '<div class="hint">States are never told by color alone: hover is a thin line, selection a thick one, baselines are dotted, bad seams are bold with their difference written on them.</div>' +
-    pg("keys") + keyPageHTML() + '</div>' +
-    '<div class="da"><button class="btn" id="dlg-ok">OK</button><button class="btn" id="dlg-def">Defaults</button><button class="btn" id="dlg-x">Cancel</button></div></div>';
+    pg("keys") + keyPageHTML() + '</div></div>' +
+    '<div class="da"><button class="btn" id="dlg-ok">OK</button><button class="btn" id="dlg-def">Defaults</button><button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.className = "print wide";
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
@@ -18842,7 +19120,7 @@ function settingsDialog(at) {
   dlg.style.top = Math.min(Math.max(6, at.y), window.innerHeight - r.height - 6) + "px";
   // (Round BETA8-1 / C3) the pages: "2d2" goes with "2d", "ui2" with "ui"
   const showPage = (k) => { SET_PAGE.now = k; dlg.querySelectorAll("[data-page]").forEach(el => { const p = el.dataset.page; el.style.display = p === k || p === k + "2" ? "" : "none"; }); dlg.querySelectorAll("[data-spage]").forEach(b => { b.classList.toggle("on", b.dataset.spage === k); b.setAttribute("aria-selected", String(b.dataset.spage === k)); }); };
-  dlg.querySelectorAll("[data-spage]").forEach(b => { b.onclick = () => showPage(b.dataset.spage); });
+  dlg.querySelectorAll("[data-spage]").forEach(b => { b.onclick = () => { keyRecEnd(); showPage(b.dataset.spage); }; });
   showPage(SET_PAGE.now);
   keyPageWire();
   // (POST8 FIX-7 / C) Default Files ▸ Project File: chosen or reset at once (a file is no field of the box)
@@ -18874,7 +19152,8 @@ function settingsDialog(at) {
   dlg.querySelector("#dlg-ok").onclick = () => { read(); savePrefs(); close(); store(); };
   dlg.querySelector("#dlg-def").onclick = () => { S.prefs = normPrefs(null); S.notch.color = NOTCH_DEFAULT.color; applyPrefs(); savePrefs(); close(); ui(); draw(); store(); toast("Settings are back to their defaults"); };
   dlg.querySelector("#dlg-x").onclick = () => { S.prefs = before; S.notch.color = notchBefore; applyPrefs(); close(); ui(); draw(); };
-  dlgEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); dlg.querySelector("#dlg-x").onclick(); } };
+  // (Round r36) Esc while a shortcut is recorded is the recorder's; held down, it goes no further than that
+  dlgEsc = (e) => { if (e.key !== "Escape" || keyRec) return; e.stopPropagation(); if (!e.repeat) dlg.querySelector("#dlg-x").onclick(); };
   window.addEventListener("keydown", dlgEsc, true);
 }
 /* Moving Distance for a curve point (right-click while dragging it, or from its menu):
@@ -19051,7 +19330,7 @@ function blockNumeric(at, blockId, level, given, key, where) {
       : block.name + (key ? " redrafted" : " added") + " — side seam " + fmt(built.report.find(x => x.key === "f.sideSeam").got) + " " + S.unit + ", every measurement met", 4500);
   }, { wide: true, selects: [{ k: "level", label: "Level", val: level, options: [["simple", "Simple"], ["general", "General"]] }],
        onSelect: (vals) => blockNumeric(at, blockId, vals.level, read(vals), key, where),
-       hint: (key ? "Redrafting replaces the outlines of this block's pieces: changes made to them by hand are lost. " : body ? "Waist, hip, hip height and length are measured on " + esc(S.av.name) + ": type over them as you like. " : "With no avatar loaded, waist, hip, hip height and length are the block's own (Marty's). ") + "They are the body's: the skirt is drafted with the waist ease and the hip ease added to them, round the whole waist and the whole hip. The other values are placeholders." });
+       hint: (key ? "Redrafting replaces the outlines of this block's pieces: changes made to them by hand are lost. " : body ? "Waist, hip, hip height and length are measured on " + S.av.name + ": type over them as you like. " : "With no avatar loaded, waist, hip, hip height and length are the block's own (Marty's). ") + "They are the body's: the skirt is drafted with the waist ease and the hip ease added to them, round the whole waist and the whole hip. The other values are placeholders." });
   return true;
 }
 // Notch Settings: a document setting, not an undo step
@@ -19097,7 +19376,7 @@ function cornerIcon(t) {
 }
 // which corner picker of the Property Editor has its list of pictures open (its element id), for the session
 let cornerOpen = null;
-const cornerName = (t) => (CORNERS.find(([k]) => k === t) || ["", "Extension"])[1];
+const cornerName = (t) => (CORNERS.find(([k]) => k === t) || ["", "Extension"])[1]; /* html-ok: a name out of CORNERS, the program's own table */
 // a picker: the current type's picture and ▾; open, the eight pictures with their names in rows of four (Dart Cap follows the
 // not-built switch: hidden while it is off, greyed and saying so while it is on)
 function cornerPicker(id, cur, dis, noPocket, noCap) {
@@ -21058,7 +21337,7 @@ function arrangeRows() {
 const MENU_TABS = [["all", "All"], ["edit", "Edit"], ["pattern", "Pattern"], ["line", "Line"], ["arrange", "Arrange"]];
 function patternTabs(I) {
   const top = (n) => I.find(r => r && r.n === n), S1 = { sep: 1 };
-  const sub = (n, title) => { const r = top(n); if (!r || !r.menu) return []; return [{ hd: "<b>" + title + "</b>" }, ...r.menu().filter(x => x && !x.hd).map(x => x.sep ? x : { ...x, sub: true })]; };
+  const sub = (n, title) => { const r = top(n); if (!r || !r.menu) return []; return [{ hd: title, strong: 1 }, ...r.menu().filter(x => x && !x.hd).map(x => x.sep ? x : { ...x, sub: true })]; };
   const layer = () => { const r = top("Layer Clone"); return r && r.menu ? r.menu().filter(x => x && !x.sep).map(x => ({ ...x, n: x.h || x.n })) : []; };
   return {
     edit: [top("Delete"), top("Copy"), top("Paste"), top("Mirror Paste"), S1, top("Replaced by"), S1, top("Invert Selection"), top("Lock"), S1, ...sub("Select All", "Select All"), S1, top("Export To USD Layer")],
@@ -21154,6 +21433,23 @@ let rightOnText = false, rightTaken = false;
    the Moving Distance box: B1 p.11) is acted on as it goes down: the browser's menu event comes then on Linux but only when
    the button is let go on Windows, by which time the left button may be up too and the drag over. The menu event that
    follows, whenever it comes, is then swallowed (rightTaken; the next right press sets it afresh). */
+/* (Round r35) THE TWO KINDS OF DIALOG. One that takes input (every one that is not named here: numDialog(), askText(), Settings, Print, …)
+   is left by its buttons, Enter or Esc only: a press outside does nothing at all, to it or to what is under the pointer, so what was
+   typed or ticked can't be lost by a slip. One that only shows or offers (class readonly: Keyboard Shortcuts; avatar: Load Avatar; drop:
+   the Library panel) closes on a press outside as before. A press that was swallowed takes the rest of its events with it. These
+   listeners come before every other capture listener for the pointer on the window. The wheel and hovering go on working: a preview
+   is looked at by zooming. */
+const dlgKeeps = () => dlgOpen() && !/\b(readonly|avatar|drop)\b/.test(dlg.className || "");
+let dlgShut = false;
+window.addEventListener("pointerdown", (e) => {
+  dlgShut = !modalNow && dlgKeeps() && !dlg.contains(e.target);
+  if (dlgShut) e.stopImmediatePropagation();
+}, true);
+for (const type of ["pointerup", "mousedown", "mouseup", "click", "auxclick", "dblclick", "contextmenu"]) window.addEventListener(type, (e) => {
+  if (!dlgShut || e.isTrusted === false || (type === "click" && !e.detail)) return;      // (a click from a key or from code is no press)
+  e.stopImmediatePropagation();
+  if (type !== "pointerup") e.preventDefault();              // (the field keeps the focus, and no menu of the browser's opens)
+}, true);
 window.addEventListener("mousedown", (e) => {                 // (mousedown: a right press while the left is held is no pointerdown)
   if (e.button !== 2) return;
   rightOnText = textField(e.target);
@@ -21183,7 +21479,7 @@ window.addEventListener("click", (e) => {
 window.addEventListener("pointerdown", (e) => {
   popShut = popOwner && popOpen() && (popOwner === e.target || popOwner.contains(e.target)) ? popOwner : null;
   if (!popOpen()) popOwner = null;
-  if (dlgOpen() && !dlg.contains(e.target)) hideDlg();
+  if (dlgOpen() && !dlgKeeps() && !dlg.contains(e.target)) hideDlg();
   if (!inMenu(e.target)) {
     // a press on the title of the menu-bar menu that is open closes it (the click that follows does not open it again)
     const t = e.target.closest ? e.target.closest(".mb") : null;
@@ -21198,7 +21494,13 @@ window.addEventListener("pointerdown", (e) => {
    ================================================================ */
 const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/><\/svg>';
 const EYE0 = '<svg viewBox="0 0 24 24"><path d="M4 4l16 16"/><path d="M9.5 5.4A9.9 9.9 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9M6.3 8.3A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004.2-.95"/><\/svg>';
-const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+/* (Round r37) The one escaper is drafter/safe-html.js: no copy of it here. Whatever is not fixed text goes into markup through one of
+   these, once, where the markup is made (scripts/html-lint.js fails otherwise); where there is no markup to make, textContent. */
+const esc = SAFE_HTML.escapeHtml;
+const escAttr = SAFE_HTML.escapeAttr;
+const safeColor = SAFE_HTML.cssColor;
+const imageURL = SAFE_HTML.imageURL;
+const cssImage = SAFE_HTML.cssImage;
 
 // the SA value box works in the display unit, like every other length in the panel
 const saShown = () => +toDisp(S.saValue).toFixed(2);
@@ -21215,7 +21517,7 @@ function ui() {
     const d = document.createElement("div");
     d.className = "item" + (S.sel.includes(p.id) ? " on" : "") + (p.on ? "" : " hid");
     d.innerHTML = '<div class="eye">' + (p.on ? EYE : EYE0) + '</div><div class="nm">' + esc(p.name) + '</div>' + (p.lock ? '<div class="lk lock">LOCK</div>' : '') + (p.link ? '<div class="lk">' + (p.link.kind === "instance" ? "INST" : "SYM") + '</div>' : '') + (p.half ? '<div class="lk">HALF</div>' : '') +
-      (p.fill > 0 ? '<div class="lk fill" title="Fill ' + p.fill + ' (Simulation ▸ Fill)">FILL ' + p.fill + '</div>' : '') +
+      (p.fill > 0 ? '<div class="lk fill" title="Fill ' + esc(p.fill) + ' (Simulation ▸ Fill)">FILL ' + esc(p.fill) + '</div>' : '') +
       // (Round r14 / 6) its 3D states, in words
       (p.freeze3 ? '<div class="lk" title="Frozen in 3D (Ctrl+K unfreezes)">FROZEN</div>' : '') + (p.strong3 ? '<div class="lk" title="Strengthened (Ctrl+H unstrengthens)">STRONG</div>' : '') + (p.solid3 ? '<div class="lk" title="Solidified (Ctrl+E unsolidifies)">SOLID</div>' : '') +
       (p.off3 ? '<div class="lk" title="' + OFF3[p.off3][0] + '">' + (p.off3 === "sewing" ? 'OFF+SEW' : 'OFF') + '</div>' : '') + (p.hide3 ? '<div class="lk" title="Hidden in the 3D window (Shift+Q shows it)">3D HIDDEN</div>' : '') +
@@ -21314,7 +21616,7 @@ function ui() {
       return '<div class="row"><label for="sn-dir" title="At a corner: along the corner\'s middle (Point (Center)), square to its own line (Segment 1) or to the line on the corner\'s other side (Segment 2)">Direction</label><select class="w" id="sn-dir"' + (corner ? dis : ' disabled') + '>' +
         [["point", "Point (Center)"], ["", "Segment 1"], ["other", "Segment 2"]].map(([k, n]) => '<option value="' + k + '"' + ((snO.dir || "") === k ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>'; })() +
     '<div class="row"><label for="sn-flip" title="Ticked: the notch is cut outwards, into the seam allowance; not ticked: into the pattern">Flip</label><input type="checkbox" id="sn-flip"' + (snO.flip ? ' checked' : '') + dis + '></div>' +
-    '<div class="row"><label>Place</label><span style="font-family:var(--mono);font-size:11px">line ' + (sn.i + 1) + ', ' + fmt(lenTo(p, sn.i, nT(sn.n))) + ' ' + S.unit + ' from its start</span></div>' +
+    '<div class="row"><label>Place</label><span style="font-family:var(--mono);font-size:11px">line ' + esc(sn.i + 1) + ', ' + fmt(lenTo(p, sn.i, nT(sn.n))) + ' ' + S.unit + ' from its start</span></div>' +
     '<div class="btns" style="margin-bottom:6px"><button class="btn warn" id="sn-del"' + dis + '>Delete Notch</button></div>') : '';
   // (Round r14 / 2) the internal line selected with Edit Pattern: its fold (M:59498609129369: Uniform / Variable, ⇄, Fold Angle
   // 0–360, A10 p.14: Fold Strength, Fold Rendering)
@@ -21325,14 +21627,14 @@ function ui() {
       '<button class="btn" id="fo-v" aria-pressed="' + !!fo.v + '"' + dis + '>' + (fo.v ? '✓ ' : '') + 'Variable</button>' +
       '<button class="btn" id="fo-r" title="Swap the ends: which end carries the angle and which is flat"' + (dis || (fo.v ? '' : ' disabled')) + '>⇄</button></span></div>' +
     '<div class="row"><label title="180 lies flat. 90: a square corner, back toward back; 270: front toward front; 0 and 360: folded flat">Fold Angle (°)</label>' +
-      '<input type="range" id="fo-ar" min="0" max="360" step="1" value="' + fo.angle + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="fo-a" min="0" max="360" step="1" value="' + fo.angle + '"' + dis + '></div>' +
-    '<div class="row"><label title="How firmly the line holds its angle in the simulation (5 by default; 100 for a pressed crease or a pin tuck)">Fold Strength</label><input type="text" inputmode="decimal" data-num="1" id="fo-k" min="0" max="100" step="1" value="' + fo.strength + '"' + dis + '></div>' +
+      '<input type="range" id="fo-ar" min="0" max="360" step="1" value="' + esc(fo.angle) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="fo-a" min="0" max="360" step="1" value="' + esc(fo.angle) + '"' + dis + '></div>' +
+    '<div class="row"><label title="How firmly the line holds its angle in the simulation (5 by default; 100 for a pressed crease or a pin tuck)">Fold Strength</label><input type="text" inputmode="decimal" data-num="1" id="fo-k" min="0" max="100" step="1" value="' + esc(fo.strength) + '"' + dis + '></div>' +
     '<div class="row"><label for="fo-rd" title="The fold drawn on the cloth in 3D as a crease, whether internal lines are shown or not">Fold Rendering</label><input type="checkbox" id="fo-rd"' + (sit.foldRender ? ' checked' : '') + dis + '></div>' +
     '<div class="note" style="margin-bottom:6px">' + (fo.angle === 180 ? 'Flat.' : fo.angle < 180 ? 'Folds back toward back (red).' : 'Folds front toward front (blue).') + '</div>') +
     // (POST8 FIX-6 / D) Show Schematic Line, Z-Offset, Face (frame-notes S01 03:15): how the line is drawn in the schematic render
     (() => { const so = schLineOf(sit); return sec("Show Schematic Line",
       '<div class="row"><label for="sc-on" title="The line drawn in the schematic render (Render ▸ Engine ▸ Schematic, and the 3D window\'s Schematic Render)">Show Schematic Line</label><input type="checkbox" id="sc-on"' + (so.show ? ' checked' : '') + dis + '></div>' +
-      '<div class="row"><label title="The line lifted off the cloth toward its front face (below 0 toward its back), so it shows through a fold lying over it">Z-Offset (mm)</label><input type="range" id="sc-zr" min="-' + SCH_Z + '" max="' + SCH_Z + '" step="0.5" value="' + so.z + '"' + (so.show ? dis : ' disabled') + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sc-z" value="' + so.z + '"' + (so.show ? dis : ' disabled') + '></div>' +
+      '<div class="row"><label title="The line lifted off the cloth toward its front face (below 0 toward its back), so it shows through a fold lying over it">Z-Offset (mm)</label><input type="range" id="sc-zr" min="-' + SCH_Z + '" max="' + SCH_Z + '" step="0.5" value="' + esc(so.z) + '"' + (so.show ? dis : ' disabled') + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sc-z" value="' + esc(so.z) + '"' + (so.show ? dis : ' disabled') + '></div>' +
       '<div class="row"><label title="Front or Back: the line only where that face of the cloth is turned toward the camera">Face</label><select class="w" id="sc-f"' + (so.show ? dis : ' disabled') + '>' + SCH_FACES.map(([k, n]) => '<option value="' + k + '"' + (so.face === k ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>'); })() : '';
   // (Round r14 / 3) the selected line(s), outline or internal: Elastic (B1 p.37: Elastic, Strength, Ratio, Segment Length,
   // Total Length; strength and ratio do nothing unless it is ticked)
@@ -21340,7 +21642,7 @@ function ui() {
   const elOff = (dis || (el0 ? '' : ' disabled')), elTot = elL.reduce((s, x) => s + segLen(x.sh, x.i), 0);
   const elSec = elL.length ? sec("Elastic" + (elL.length > 1 ? ' <span style="color:var(--dimmer)">' + elL.length + ' lines</span>' : ''),
     '<div class="row"><label for="el-on" title="An elastic sewn along the line: in 3D the line is drawn in to the ratio of its length">Elastic</label><input type="checkbox" id="el-on"' + (el0 ? ' checked' : '') + dis + '></div>' +
-    '<div class="row"><label title="How hard the elastic pulls: the same ratio acts differently at different strengths">Strength</label><input type="text" inputmode="decimal" data-num="1" id="el-k" min="0" max="100" step="0.5" value="' + (el0 ? el0.k : ELASTIC_STRENGTH) + '"' + elOff + '></div>' +
+    '<div class="row"><label title="How hard the elastic pulls: the same ratio acts differently at different strengths">Strength</label><input type="text" inputmode="decimal" data-num="1" id="el-k" min="0" max="100" step="0.5" value="' + esc(el0 ? el0.k : ELASTIC_STRENGTH) + '"' + elOff + '></div>' +
     '<div class="row"><label title="The elastic\'s length as a share of the line\'s: 100 % as long as drawn, 80 % drawn in to 80 %, up to 200 %">Ratio (%)</label><input type="text" inputmode="decimal" data-num="1" id="el-r" min="1" max="200" step="1" value="' + +(el0 ? el0.r : ELASTIC_ON).toFixed(2) + '"' + elOff + '></div>' +
     '<div class="row"><label title="The elastic\'s length: typed, it sets the ratio' + (elL.length > 1 ? ' of each selected line to this length' : '') + '">Segment Length (' + S.unit + ')</label><input type="text" inputmode="decimal" data-num="1" id="el-len" step="' + toDisp(1) + '" min="0" value="' + +toDisp(segLen(elL[0].sh, elL[0].i)*(el0 ? el0.r : ELASTIC_ON)/100).toFixed(2) + '"' + elOff + '></div>' +
     (elL.length > 1 ? '<div class="row"><label title="The selected lines\' elastic all together: typed, it sets one ratio for all of them">Total Length (' + S.unit + ')</label><input type="text" inputmode="decimal" data-num="1" id="el-tot" step="' + toDisp(1) + '" min="0" value="' + +toDisp(elL.reduce((s, x) => s + segLen(x.sh, x.i)*((elasticOf(x.sh.segs[x.i]) || {}).r || ELASTIC_RATIO)/100, 0)).toFixed(2) + '"' + elOff + '></div>' : '') +
@@ -21363,11 +21665,11 @@ function ui() {
     '<div class="row"><label>Corner</label><select class="w" id="st-co"' + dis + '>' + [["curved", "Curved"], ["right", "Right Angled"], ["smooth", "Smooth"]].map(([k, n]) => '<option value="' + k + '"' + (sst.corner === k ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
     (() => { const sp = stitchSpec(sst), row = (id, label, v, tip) => '<div class="row"><label title="' + tip + '">' + label + '</label><input type="text" inputmode="decimal" data-num="1" id="' + id + '" value="' + v + '"' + dis + '></div>';
       return '<div class="note" style="margin:4px 0 2px">Specification</div>' +
-        row("st-cnt", "Stitch Count", sp.count, "How many rows of stitching side by side (1 to 10)") +
+        row("st-cnt", "Stitch Count", esc(sp.count), "How many rows of stitching side by side (1 to 10)") +
         row("st-gap", "Distance (" + S.unit + ")", +toDisp(sp.gap).toFixed(2), "How far apart the rows are; the first runs at the offset") +
         row("st-spi", "Stitch per Inch", +sp.spi.toFixed(2), "Stitches to the inch (SPI); the stitch length follows") +
         row("st-len", "Stitch Length (" + S.unit + ")", +toDisp(25.4/sp.spi).toFixed(2), "One stitch's length; typed, it sets the stitches per inch") +
-        row("st-th", "Thread Thickness (mm)", sp.thread, "The thread's thickness, as it is drawn"); })() +
+        row("st-th", "Thread Thickness (mm)", esc(sp.thread), "The thread's thickness, as it is drawn"); })() +
     (S.ui.unbuilt ? '<div class="row"><label>Offset Z Offset (mm)</label><span class="w" style="color:var(--dimmer)">(not built yet)</span></div>' : '') +
     (ssl ? '<div class="row"><label title="Along which side of its seam the topstitch runs">Placement \u25b8 Topstitch</label><select class="w" id="st-pl"' + dis + '>' +
       [["a", "Seam A"], ["b", "Seam B"], ["both", "Seam Both"]].map(([k, n]) => '<option value="' + k + '"' + (stitchPlace(sst) === k ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' : '')) : '';
@@ -21378,10 +21680,10 @@ function ui() {
   const sfs = ssms.map(seamFoldOf), same = (k) => sfs.every(x => x[k] === sfs[0][k]);
   const sf = ssm ? { turned: same("turned") ? sfs[0].turned : null, strength: same("strength") ? sfs[0].strength : "\u2014", angle: same("angle") ? sfs[0].angle : "\u2014" } : null;
   const sfOff = sf && sf.turned === true ? ' disabled' : '';
-  const seamSec = ssm ? sec("Sewing Line Type <span style=\"color:var(--dimmer)\">" + (ssms.length > 1 ? ssms.length + " seams" : "S" + ssm.id) + "</span>",
+  const seamSec = ssm ? sec("Sewing Line Type <span style=\"color:var(--dimmer)\">" + (ssms.length > 1 ? ssms.length + " seams" : "S" + esc(ssm.id)) + "</span>",
     '<div class="row"><label for="sf-t" title="Turned: a turned seam; the two patterns stay flat and open at it, and Fold Strength and Fold Angle do nothing. Off: the seam folds by its Fold Angle">Turned</label><input type="checkbox" id="sf-t"' + (sf.turned === true ? ' checked' : '') + '></div>' +
-    '<div class="row"><label title="How firmly the seam holds its angle in the simulation">Fold Strength</label><input type="range" id="sf-kr" min="0" max="100" step="1" value="' + (typeof sf.strength === "number" ? sf.strength : 50) + '"' + sfOff + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sf-k" min="0" max="100" step="1" value="' + sf.strength + '"' + sfOff + '></div>' +
-    '<div class="row"><label title="180 lies flat; below folds back toward back, above front toward front (as an internal line\'s Fold Angle)">Fold Angle (°)</label><input type="range" id="sf-ar" min="0" max="360" step="1" value="' + (typeof sf.angle === "number" ? sf.angle : 180) + '"' + sfOff + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sf-a" min="0" max="360" step="1" value="' + sf.angle + '"' + sfOff + '></div>') : '';
+    '<div class="row"><label title="How firmly the seam holds its angle in the simulation">Fold Strength</label><input type="range" id="sf-kr" min="0" max="100" step="1" value="' + esc(typeof sf.strength === "number" ? sf.strength : 50) + '"' + sfOff + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sf-k" min="0" max="100" step="1" value="' + esc(sf.strength) + '"' + sfOff + '></div>' +
+    '<div class="row"><label title="180 lies flat; below folds back toward back, above front toward front (as an internal line\'s Fold Angle)">Fold Angle (°)</label><input type="range" id="sf-ar" min="0" max="360" step="1" value="' + esc(typeof sf.angle === "number" ? sf.angle : 180) + '"' + sfOff + '><input type="text" inputmode="decimal" data-num="1" class="s" id="sf-a" min="0" max="360" step="1" value="' + esc(sf.angle) + '"' + sfOff + '></div>') : '';
   // (Round FIX-2 / D, W15) the seam's rows the reference shows that are not built here: greyed while Show Tools That Are Not Built Yet is on
   // (Round FIX-3b / A, W15) the seam's Information, Tension, Set Sublayer, Topstitch, Puckering and 3D Seamline (setSeamProps())
   const allOn = (f) => ssms.every(f) ? 1 : ssms.some(f) ? 0 : -1, box = (id, v, tip, label) => '<div class="row"><label for="' + id + '" title="' + tip + '">' + label + '</label><input type="checkbox" id="' + id + '"' + (v === 1 ? ' checked' : '') + '></div>';
@@ -21390,14 +21692,14 @@ function ui() {
     (ssms.length === 1 ? '<div class="row"><label>Name</label><input type="text" class="w" id="sp-nm" value="' + esc(seamName(ssm)) + '"></div>' : '') +
     // (Round FIX-4 / 0, the maintainer: no empty shells) Tag in glTF is not shown at all while there is no glTF export (roadmap AFTER 1.0)
     box("sp-ten", ten, "Tension: the seam's two sides are drawn in by this share of their length in the simulation", "Tension") +
-    (ten === 1 ? '<div class="row"><label title="How much shorter the seam’s sides pull, % of their length (1 to ' + SEAM_TENSION_MAX + ')">Tension (%)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-tv" value="' + (ssms.every(x => x.tension === ssm.tension) ? ssm.tension : "\u2014") + '"></div>' : '') +
+    (ten === 1 ? '<div class="row"><label title="How much shorter the seam’s sides pull, % of their length (1 to ' + SEAM_TENSION_MAX + ')">Tension (%)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-tv" value="' + esc(ssms.every(x => x.tension === ssm.tension) ? ssm.tension : "\u2014") + '"></div>' : '') +
     box("sp-sub", allOn(sm => sm.sub), "Set Sublayer: side B's patterns lie one layer under side A's in the simulation (nearer the body)", "Set Sublayer") +
     box("sp-st", allOn(seamStitched), "A seamline topstitch along both sides of the seam", "Topstitch") +
     box("sp-pk", allOn(seamPuckered), "Seamline puckering along both sides of the seam", "Puckering") +
     '<div class="row"><label title="How the seam looks on the cloth in 3D">3D Seamline</label><select class="w" id="sp-l3k">' + LINE3_KINDS.map(([k, n]) => '<option value="' + k + '"' + (sl3same("kind") && sl3.kind === k ? ' selected' : '') + '>' + n + '</option>').join("") + (sl3same("kind") ? '' : '<option selected value="">\u2014</option>') + '</select></div>' +
     (sl3.kind === "plain" || !sl3same("kind") ? '<div class="note" style="margin:4px 0 2px">Normal Map</div>' +
-      '<div class="row"><label title="How dark the seam’s line is on the cloth (0 to 100)">Intensity</label><input type="range" id="sp-l3ir" min="0" max="100" step="1" value="' + (sl3same("i") ? sl3.i : 50) + '"><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-l3i" value="' + (sl3same("i") ? sl3.i : "\u2014") + '"></div>' +
-      '<div class="row"><label title="The seam line’s thickness, kept with the seam">Thickness (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-l3t" value="' + (sl3same("t") ? sl3.t : "\u2014") + '"></div>' : '')) : "";
+      '<div class="row"><label title="How dark the seam’s line is on the cloth (0 to 100)">Intensity</label><input type="range" id="sp-l3ir" min="0" max="100" step="1" value="' + esc(sl3same("i") ? sl3.i : 50) + '"><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-l3i" value="' + esc(sl3same("i") ? sl3.i : "\u2014") + '"></div>' +
+      '<div class="row"><label title="The seam line’s thickness, kept with the seam">Thickness (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="sp-l3t" value="' + esc(sl3same("t") ? sl3.t : "\u2014") + '"></div>' : '')) : "";
   const fabrics = libOf().fabric, fab = fabricOf(p), gr = grainOf(p);
   pr.innerHTML =
     '<h2>Pattern' + (S.sel.length > 1 ? ' <span>' + S.sel.length + ' selected</span>' : '') + '</h2>' +
@@ -21411,33 +21713,33 @@ function ui() {
       '<div class="row"><label>Category</label><input type="text" class="w" id="pp-cat" list="pp-cats" value="' + esc(p.category) + '"' + dis + '>' +
         '<datalist id="pp-cats">' + CATEGORIES.map(c => '<option value="' + c + '">').join("") + '</datalist></div>' +
       '<div class="row"><label>Classification</label><input type="text" class="w" id="pp-cls" value="' + esc(p.classification) + '"' + dis + '></div>' +
-      '<div class="row"><label>Quantity</label><input type="text" inputmode="decimal" data-num="1" id="pp-qty" min="1" step="1" value="' + p.quantity + '"' + dis + '></div>' +
-      '<div class="row"><label title="Stacking order: higher is drawn on top and clicked first">Layer</label><input type="text" inputmode="decimal" data-num="1" id="pp-lay" step="1" value="' + p.layer + '"' + dis + '></div>' +
+      '<div class="row"><label>Quantity</label><input type="text" inputmode="decimal" data-num="1" id="pp-qty" min="1" step="1" value="' + esc(p.quantity) + '"' + dis + '></div>' +
+      '<div class="row"><label title="Stacking order: higher is drawn on top and clicked first">Layer</label><input type="text" inputmode="decimal" data-num="1" id="pp-lay" step="1" value="' + esc(p.layer) + '"' + dis + '></div>' +
       '<div class="row"><label for="pp-lock" title="A locked pattern can\'t be edited, moved or deleted on the canvas">Lock</label><input type="checkbox" id="pp-lock"' + (p.lock ? ' checked' : '') + '></div>' +
       '<div class="btns"><button class="btn" id="p-dup">Duplicate</button><button class="btn warn" id="p-del"' + dis + '>Delete</button></div>') +
     stitchSec + seamSec + seamNb + notchSec + lineSec + ptSec + cornerSec + foldSec + elSec +
     sec("Fabric",
-      '<div class="row"><label>Fabric</label><select class="w" id="pp-fab"' + dis + '>' + fabrics.map(f => '<option value="' + f.id + '"' + (fab && f.id === fab.id ? ' selected' : '') + '>' + esc(f.name) + '</option>').join("") + '</select></div>' +
+      '<div class="row"><label>Fabric</label><select class="w" id="pp-fab"' + dis + '>' + fabrics.map(f => '<option value="' + esc(f.id) + '"' + (fab && f.id === fab.id ? ' selected' : '') + '>' + esc(f.name) + '</option>').join("") + '</select></div>' +
       '<div class="row"><label title="0 is straight up and down; positive leans to the left at the top">Grain Direction (\u00b0)</label><input type="text" inputmode="decimal" data-num="1" id="pp-grain" step="1" value="' + +grainAngle(gr).toFixed(2) + '"' + dis + ' title="The Up and Down arrows step it by 45° (One Way) or 90° (Two or Four Way)"></div>' +
       // (Round r25 / 3) Grain Orientation: how Print Layout may turn it (the reference's One / Two / Four Way); "Layout's" = Nest Settings
-      '<div class="row"><label title="How Print Layout may turn this pattern: One Way never, Two Way by half a turn, Four Way by quarter turns. Layout\'s: as the layout\'s Grain Direction (Nest Settings)">Grain Orientation</label><select class="w" id="pp-gway"' + dis + '><option value="0"' + (p.grainWay ? '' : ' selected') + '>Layout\'s (' + (GRAINS.find(x => x[0] === layoutOf().grain) || GRAINS[0])[1] + ')</option>' + GRAIN_WAYS.map(([v, n]) => '<option value="' + v + '"' + (p.grainWay === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
+      '<div class="row"><label title="How Print Layout may turn this pattern: One Way never, Two Way by half a turn, Four Way by quarter turns. Layout\'s: as the layout\'s Grain Direction (Nest Settings)">Grain Orientation</label><select class="w" id="pp-gway"' + dis + '><option value="0"' + (p.grainWay ? '' : ' selected') + '>Layout\'s (' + esc((GRAINS.find(x => x[0] === layoutOf().grain) || GRAINS[0])[1]) + ')</option>' + GRAIN_WAYS.map(([v, n]) => '<option value="' + v + '"' + (p.grainWay === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
       // (Round UV-1 / D, W20, S4) Pattern Matching and its Lock, under Grain Orientation (Print Based left out: guess uv1/25)
       '<div class="row"><label title="None: the fabric’s texture lies along the grainline. Texture Based: one print over the 2D window, so patterns laid side by side there match across their edges. Lock in Place: the texture stays where it is now on the pattern">Pattern Matching</label><select class="w" id="pp-match"' + dis + '>' + [["", "None"], ["texture", "Texture Based"], ["lock", "Lock in Place"]].map(([v, n]) => '<option value="' + v + '"' + ((p.match || "") === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
       '<div class="row"><label title="On: Edit Texture cannot move this pattern’s texture">Pattern Matching Lock</label><input type="checkbox" id="pp-mlock"' + (p.matchLock ? ' checked' : '') + dis + '></div>' +
       '<div class="row"><label title="100 = no shrinkage. Stored with the pattern for print and export; the draft itself is not resized.">Shrinkage W / H %</label>' +
-        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-sw" min="1" step="0.1" value="' + p.shrink.w + '"' + dis + '>' +
-        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-sh" min="1" step="0.1" value="' + p.shrink.h + '"' + dis + '></div>') +
+        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-sw" min="1" step="0.1" value="' + esc(p.shrink.w) + '"' + dis + '>' +
+        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-sh" min="1" step="0.1" value="' + esc(p.shrink.h) + '"' + dis + '></div>') +
     // Fill (Round r9 / 7, provisional name and place): how full of filling the pattern is in the simulation
     sec("Simulation",
       // (Round build-1) Simulation Properties (B1 p.45): this pattern's own Particle Distance and Simulation Shrinkage
-      '<div class="row"><label for="pp-res3" title="The distance between the cloth\'s points for this pattern; empty = the document\'s (' + ((S.cloth && S.cloth.res) || 20) + ' mm). 20 normal, 5 for a small part">Particle Distance (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-res3" value="' + (p.res3 || "") + '" placeholder="' + ((S.cloth && S.cloth.res) || 20) + '"' + dis + '></div>' + resLockHint() +
+      '<div class="row"><label for="pp-res3" title="The distance between the cloth\'s points for this pattern; empty = the document\'s (' + esc((S.cloth && S.cloth.res) || 20) + ' mm). 20 normal, 5 for a small part">Particle Distance (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-res3" value="' + esc(p.res3 || "") + '" placeholder="' + esc((S.cloth && S.cloth.res) || 20) + '"' + dis + '></div>' + resLockHint() +
       '<div class="row"><label title="How much the cloth draws in (below 100) or out (above) in the simulation, across the grain (Weft) and along it (Warp), 1 to 1000. Not the print shrinkage">Shrinkage Weft / Warp %</label>' +
-        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-weft" value="' + ((p.shrink3 || {}).weft || 100) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-warp" value="' + ((p.shrink3 || {}).warp || 100) + '"' + dis + '></div>' +
+        '<input type="text" inputmode="decimal" data-num="1" class="s" id="pp-weft" value="' + esc((p.shrink3 || {}).weft || 100) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-warp" value="' + esc((p.shrink3 || {}).warp || 100) + '"' + dis + '></div>' +
       // (Round r25 / 6) Solidify's Strength, shown while the pattern is solidified
       (p.solid3 ? '<div class="row"><label title="How hard a solidified pattern holds its shape, 0 to 100 (86 the default)">Strength</label>' +
-        '<input type="range" id="pp-s3s-r" min="0" max="100" step="1" value="' + (p.solid3s ?? SOLID_S) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-s3s" value="' + (p.solid3s ?? SOLID_S) + '"' + dis + '></div>' : '') +
+        '<input type="range" id="pp-s3s-r" min="0" max="100" step="1" value="' + esc(p.solid3s ?? SOLID_S) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-s3s" value="' + esc(p.solid3s ?? SOLID_S) + '"' + dis + '></div>' : '') +
       '<div class="row"><label title="0 is no filling. With fill the pattern swells away from the patterns it is sewn to, as a cushion or a padded jacket does: more fill, fuller">Fill</label>' +
-        '<input type="range" id="pp-fill-r" min="0" max="100" step="1" value="' + (p.fill || 0) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-fill" min="0" max="100" step="1" value="' + (p.fill || 0) + '"' + dis + '></div>') +
+        '<input type="range" id="pp-fill-r" min="0" max="100" step="1" value="' + esc(p.fill || 0) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-fill" min="0" max="100" step="1" value="' + esc(p.fill || 0) + '"' + dis + '></div>') +
     // (Round POST8 / FIX-5 C) Miscellaneous ▸ Mesh Type (A10 p.20, M:115002727468)
     sec("Miscellaneous",
       '<div class="row"><label for="pp-mesh" title="Triangle: the cloth an even mesh of triangles (use it for everything else). Quad: a square grid along the grainline, for a part that must fold or round smoothly, such as a collar">Mesh Type</label><select class="w" id="pp-mesh"' + dis + '>' +
@@ -21445,10 +21747,10 @@ function ui() {
     // (Round FIX-3b / C) Pressure (W20: a slider under the number, 0)
     sec("Pressure",
       '<div class="row"><label title="A push on the cloth along its front (below 0: along its back), in Pa; 0 is none. A medium cloth weighs about 2 Pa">Pressure (Pa)</label>' +
-        '<input type="range" id="pp-press-r" min="' + -PRESS_MAX + '" max="' + PRESS_MAX + '" step="0.5" value="' + (p.press3 || 0) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-press" value="' + (p.press3 || 0) + '"' + dis + '></div>') +
+        '<input type="range" id="pp-press-r" min="' + -PRESS_MAX + '" max="' + PRESS_MAX + '" step="0.5" value="' + esc(p.press3 || 0) + '"' + dis + '><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-press" value="' + esc(p.press3 || 0) + '"' + dis + '></div>') +
     // (Round r20 continued (4)) how the Thick styles draw this pattern
     sec("Rendering",
-      '<div class="row"><label for="pp-thick3" title="How thick the Thick styles of the 3D window draw this pattern (' + RENDER_THICK + ' mm unless set). Only its look: the simulation is not changed">Rendering Thickness (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-thick3" value="' + ((p.thick3 || {}).t || RENDER_THICK) + '"' + dis + '></div>' +
+      '<div class="row"><label for="pp-thick3" title="How thick the Thick styles of the 3D window draw this pattern (' + RENDER_THICK + ' mm unless set). Only its look: the simulation is not changed">Rendering Thickness (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="pp-thick3" value="' + esc((p.thick3 || {}).t || RENDER_THICK) + '"' + dis + '></div>' +
       '<div class="row"><label for="pp-extr" title="Which way the thickness goes from the pattern\'s surface">Extrusion Direction</label><select id="pp-extr"' + dis + '>' + EXTRUDE.map(([v, n]) => '<option value="' + v + '"' + (((p.thick3 || {}).dir || "both") === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>', !!p.thick3) +
     sec("Seam Allowance",
       '<div class="row"><label>SA value ' + S.unit + '</label><input type="text" inputmode="decimal" data-num="1" id="sa-v" step="' + toDisp(1) + '" min="0" max="' + toDisp(80) + '" value="' + saShown() + '"></div>' +
@@ -21588,11 +21890,11 @@ function seamsPanel(p) {
     const me = flip ? inf.B : inf.A, ot = flip ? inf.A : inf.B;
     const lm = flip ? inf.lb : inf.la, lo = flip ? inf.la : inf.lb, d = lm - lo;
     // current segment numbers, from the ids; a run shows as first–last, ~ marks a part that stops short of a point
-    const lab = (x) => (x.part.shape ? "int " : "") + String(x.ix[0]+1).padStart(2,"0") + (x.ix.length > 1 ? "–" + String(x.ix[x.ix.length-1]+1).padStart(2,"0") : "") + (x.part.t0 > 0 || x.part.t1 < 1 ? "~" : "");
+    const lab = (x) => (x.part.shape ? "int " : "") + String(Number(x.ix[0])+1).padStart(2,"0") + (x.ix.length > 1 ? "–" + String(Number(x.ix[x.ix.length-1])+1).padStart(2,"0") : "") + (x.part.t0 > 0 || x.part.t1 < 1 ? "~" : "");
     const side = (xs) => xs.map(x => (x.p.id === p.id ? "" : nm(x.p.id) + " ") + lab(x)).join(" + ");
     const many = sm.a.length + sm.b.length > 2;
-    return '<div class="seam' + (sm.id === S.selSeam ? ' on' : '') + '" data-id="' + sm.id + '">' +
-      '<div class="sh"><i style="background:' + (sm.off ? '#fff;outline:1px dotted #fff;outline-offset:1px' : seamCol(sm)) + '"></i><b' + (sm.zip ? ' title="' + esc(sm.zip.name) + '"' : '') + '>' + (sm.zip ? 'ZIP ' : 'S') + sm.id + '</b>' +
+    return '<div class="seam' + (sm.id === S.selSeam ? ' on' : '') + '" data-id="' + esc(sm.id) + '">' +
+      '<div class="sh"><i style="background:' + (sm.off ? '#fff;outline:1px dotted #fff;outline-offset:1px' : seamCol(sm)) + '"></i><b' + (sm.zip ? ' title="' + esc(sm.zip.name) + '"' : '') + '>' + (sm.zip ? 'ZIP ' : 'S') + esc(sm.id) + '</b>' +
       (sm.off ? '<em class="soff" title="Deactivated: it stays in the pattern and the simulation leaves it out. Right-click the seam with Edit Sewing to activate it.">off</em>' : '') +
       (sm.hide ? '<em class="soff" title="Hidden: still sewn, not drawn. Show Sewing (All) on Edit Sewing\'s menu shows it again.">hidden</em>' : '') +
       // (Round r14 / 5) its sewing line type and fold, in words
@@ -21831,7 +22133,7 @@ function bytesOfURL(url) {
 }
 function dlURL(n, url, then) {
   if (DESK && DESK.exportFile) return dl(n, bytesOfURL(url), "", then);
-  const a = document.createElement("a"); a.href = url; a.download = n;
+  const a = document.createElement("a"); a.href = imageURL(url); a.download = n;      // (every caller saves a picture)
   if (a.click) a.click();
   if (typeof then === "function") then(n);
 }
@@ -21878,22 +22180,22 @@ document.getElementById("ex-svg").onclick = () => {
   let s = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' +
     w.toFixed(2) + 'mm" height="' + h.toFixed(2) + 'mm" viewBox="0 0 ' + w.toFixed(3) + ' ' + h.toFixed(3) + '">\n<g fill="none">\n';
   for (const p of vis) {
-    s += '<g id="' + esc(p.name).replace(/[^\w-]+/g, "_") + '" data-quantity="' + p.quantity + '" data-layer="' + p.layer + '"' +
+    s += '<g id="' + esc(p.name).replace(/[^\w-]+/g, "_") + '" data-quantity="' + esc(p.quantity) + '" data-layer="' + esc(p.layer) + '"' +
       (p.category ? ' data-category="' + esc(p.category) + '"' : '') +
       (p.classification ? ' data-classification="' + esc(p.classification) + '"' : '') +
-      (p.shrink.w !== 100 || p.shrink.h !== 100 ? ' data-shrinkage="' + p.shrink.w + ' ' + p.shrink.h + '"' : '') + '>\n';
-    for (const g of p.graphics || []) s += '  ' + gfxSVG(p, g, T, dOf(p), "gc" + p.id + "_" + g.id) + '\n';
+      (p.shrink.w !== 100 || p.shrink.h !== 100 ? ' data-shrinkage="' + esc(p.shrink.w) + ' ' + esc(p.shrink.h) + '"' : '') + '>\n';
+    for (const g of p.graphics || []) s += '  ' + gfxSVG(p, g, T, dOf(p), "gc" + esc(p.id) + "_" + esc(g.id)) + '\n';
     // the seam allowance: one thin line, no fill; hidden with the view's switch, and then the seam line is drawn as an outline with none
     const saOn = hasSA(p) && S.show.sa;
     if (saOn) s += '  <polygon points="' + cutLine(p).map(T).join(" ") + '" stroke="#000" stroke-width="0.2" fill="none" data-seam-allowance="1"/>\n';
     s += '  <path d="' + dOf(p) + '" stroke="' + (saOn ? "#c00" : "#000") + '" stroke-width="0.3"' + (saOn ? ' stroke-dasharray="3 2"' : '') + '/>\n';
     for (const it of p.internals) s += '  <path d="' + dOf(it) + '" stroke="#000" stroke-width="' + (it.hole && it.closed ? '0.3" data-hole="1"' : '0.25"') +
-      (FOLD_DASH[it.fold] ? ' stroke-dasharray="' + FOLD_DASH[it.fold].map(x => x/2).join(" ") + '" data-fold="' + it.fold + '"' : '') + '/>\n';
+      (FOLD_DASH[it.fold] ? ' stroke-dasharray="' + FOLD_DASH[it.fold].map(x => x/2).join(" ") + '" data-fold="' + esc(it.fold) + '"' : '') + '/>\n';
     for (const it of p.bases) s += '  <path d="' + dOf(it) + '" stroke="#06c" stroke-width="0.2" stroke-dasharray="2 2"/>\n';
     if (p.half && segIx(p, p.half.s) >= 0 && segIx(p, p.half.m) >= 0)
       s += '  <path d="M ' + T(p.pts[segIx(p, p.half.s)]) + ' L ' + T(p.pts[segIx(p, p.half.m)]) + '" stroke="#06c" stroke-width="0.2" stroke-dasharray="5 1.5 1 1.5" data-fold-line="1"/>\n';
     for (const ln of notchMarks(p, S.notch))
-      s += '  <polyline points="' + ln.map(T).join(" ") + '" stroke="' + S.notch.color + '" stroke-width="' + (S.notch.width/5).toFixed(2) + '" fill="none"/>\n';
+      s += '  <polyline points="' + ln.map(T).join(" ") + '" stroke="' + safeColor(S.notch.color, "#ff0000") + '" stroke-width="' + (S.notch.width/5).toFixed(2) + '" fill="none"/>\n';
     if (p.darts) for (const dart of p.darts) {
       const gd = dartGeom(p, dart);
       if (!gd) continue;
@@ -21905,7 +22207,7 @@ document.getElementById("ex-svg").onclick = () => {
     { const gr = grainOf(p); s += '  <line x1="' + X(gr.a) + '" y1="' + Y(gr.a) + '" x2="' + X(gr.b) + '" y2="' + Y(gr.b) + '" stroke="#000" stroke-width="0.3"/>\n'; }
     const bb = bboxOf([p]), c = p.anno || V((bb.x0+bb.x1)/2, (bb.y0+bb.y1)/2);
     for (const sv of S.stitches || []) if (sv.part.piece === p.id) { const sl = stitchLine(sv, [p]); if (sl && sl.length > 1) s += '  <path d="M ' + sl.map(T).join(" L ") + '" stroke="#444" stroke-width="0.3" stroke-dasharray="3 1.5" fill="none" data-topstitch="' + esc(sv.name) + '"/>\n'; }
-    for (const pm of p.punches || []) s += '  <path d="' + punchPath(pm, T) + '" stroke="#000" stroke-width="0.3" fill="none" data-punch="' + esc(pm.name || "") + '" data-diameter="' + pm.d + '"/>\n';
+    for (const pm of p.punches || []) s += '  <path d="' + punchPath(pm, T) + '" stroke="#000" stroke-width="0.3" fill="none" data-punch="' + esc(pm.name || "") + '" data-diameter="' + esc(pm.d) + '"/>\n';
     for (const nt of p.notes || []) s += '  <text x="' + X(nt) + '" y="' + Y(nt) + '" font-family="sans-serif" font-size="4" text-anchor="middle" fill="#1c4f8a" data-annotation="1">' + esc(nt.text) + '</text>\n';
     s += '  <text x="' + X(c) + '" y="' + Y(c) + '" font-family="monospace" font-size="5" text-anchor="middle" fill="#000">' + esc(p.name) + '</text>\n</g>\n';
   }
@@ -22355,7 +22657,8 @@ const newerObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const newerIds = (a) => a.length > 0 && a.every(x => newerObj(x) && (typeof x.id === "number" || typeof x.id === "string")) && new Set(a.map(x => x.id)).size === a.length;
 function newerDiff(raw, ours, at, out) {
   if (newerObj(raw) && newerObj(ours)) {
-    for (const k of Object.keys(raw)) if (!(k in ours)) out.lost.push({ at, key: k, val: raw[k] }); else newerDiff(raw[k], ours[k], [...at, k], out);
+    // (Round r37) only an object's own keys: "__proto__" is never walked into or written back
+    for (const k of Object.keys(raw)) { if (k === "__proto__") continue; if (!(k in ours)) out.lost.push({ at, key: k, val: raw[k] }); else newerDiff(raw[k], ours[k], [...at, k], out); }
   } else if (Array.isArray(raw) && Array.isArray(ours)) {
     if (newerIds(raw) && (newerIds(ours) || !ours.length)) {
       const by = new Map(ours.map(x => [x.id, x]));
@@ -22370,7 +22673,7 @@ function newerAt(d, at) {
   let c = d;
   for (const s of at) {
     if (c === undefined || c === null) return undefined;
-    if (typeof s === "string") c = newerObj(c) ? c[s] : undefined;
+    if (typeof s === "string") c = newerObj(c) && Object.prototype.hasOwnProperty.call(c, s) ? c[s] : undefined;
     else if ("id" in s) c = Array.isArray(c) ? c.find(x => newerObj(x) && x.id === s.id) : undefined;
     else c = Array.isArray(c) && c.length === s.n ? c[s.i] : undefined;
   }
@@ -22419,13 +22722,14 @@ function newerCheck(name) {
   NEWER_IN = null;
   console.warn("Gusset: " + name + " holds what this version does not know: " + list.join(", "));
   askModal("Saved by a newer version", "<p>" + esc(NEWER_TEXT) + "</p><p class=\"hint\">Not known here: " + esc(list.slice(0, 5).join(", ")) + (more > 0 ? " and " + more + " more" : "") + ". This version keeps them in the file where it can.</p>",
-    [{ n: "OK", k: "ok", primary: true, esc: true, f: () => {} }]);
+    [{ n: "OK", k: "ok", primary: true, esc: true, f: () => {} }], { readonly: true });
 }
 // plain Save of a document from a newer version asks once before writing over it; true if it asked (the save waits for the answer)
-function newerSaveAsk(then) {
+function newerSaveAsk(then, not) {
   if (!NEWER || NEWER.asked) return false;
+  const no = () => { if (typeof not === "function") not(); };
   askModal("Save over a file from a newer version?", "<p>" + esc(NEWER.name) + " was saved by a newer version of Gusset. Saving it here writes over it, and settings this version does not know may be lost. Save As keeps the original as it is.</p>",
-    [{ n: "Save As…", k: "as", primary: true, f: () => saveDoc(true, then) }, { n: "Save Anyway", k: "save", f: () => { NEWER.asked = true; saveDoc(false, then); } }, { n: "Cancel", k: "no", esc: true, f: () => {} }]);
+    [{ n: "Save As…", k: "as", primary: true, f: () => saveDoc(true, then, not) }, { n: "Save Anyway", k: "save", f: () => { NEWER.asked = true; saveDoc(false, then, not); } }, { n: "Cancel", k: "no", esc: true, f: no }], { onGone: no });
   return true;
 }
 /* ---- Save / Open ----
@@ -22445,19 +22749,22 @@ function setFile(path) {
   document.title = (filePath ? filePath.replace(/^.*[\\/]/, "") + " — " : "") + APP_TITLE;
   if (typeof winTitles === "function") winTitles();
 }
-// then (optional): what to do once it is saved (not run if a Save As dialog is cancelled or the save fails)
-function saveDoc(as, then) {
-  if (!as && newerSaveAsk(then)) return;                     // (run 16) a file from a newer version: asked once first
+// then (optional): what to do once it is saved (not run if a Save As dialog is cancelled or the save fails: not (optional) is, Round r36)
+function saveDoc(as, then, not) {
+  if (!as && newerSaveAsk(then, not)) return;                // (run 16) a file from a newer version: asked once first
+  const no = () => { if (typeof not === "function") not(); };
   let files;
-  try { files = pdraftFiles(); } catch (e) { return toast("Couldn't save: " + deskErr(e), 6000); }
+  try { files = pdraftFiles(); } catch (e) { no(); return toast("Couldn't save: " + deskErr(e), 6000); }
   zipPack(files, (bytes) => {
     const wrote = () => { if (NEWER) NEWER.asked = true; };   // (what is written now is this version's own file: no second question)
     if (!DESK) { dl("pattern.pdraft", bytes, "application/octet-stream"); wrote(); markClean(); toast("Saved"); if (typeof then === "function") then(); return; }
     // a file of an earlier version that is called .json is left as it is: the document is saved beside it as a .pdraft
     const own = !!filePath && /\.pdraft$/i.test(filePath);
-    (own && !as ? DESK.save(filePath, bytes) : DESK.saveAs(filePath ? filePath.replace(/\.(json|pdraft)$/i, "") + ".pdraft" : "pattern.pdraft", bytes))
-      .then((f) => { if (f) { wrote(); setFile(f.path); markClean(); thumbBeside(f.path); toast("Saved " + f.name + (f.kept ? ". It was a file of an earlier version, which earlier builds can still open: the original is kept beside it as " + f.kept : ""), f.kept ? 9000 : undefined); if (typeof then === "function") then(); } })
-      .catch((e) => toast("Couldn't save: " + deskErr(e), 6000));
+    const asking = () => DESK.saveAs(filePath ? filePath.replace(/\.(json|pdraft)$/i, "") + ".pdraft" : "pattern.pdraft", bytes);
+    // (Round r37) the shell writes only where a person picked in this session: recovered work's file is asked for again
+    (own && !as ? DESK.save(filePath, bytes).then((f) => (f && f.ask ? asking() : f)) : asking())
+      .then((f) => { if (f) { wrote(); setFile(f.path); markClean(); thumbBeside(f.path); toast("Saved " + f.name + (f.kept ? ". It was a file of an earlier version, which earlier builds can still open: the original is kept beside it as " + f.kept : ""), f.kept ? 9000 : undefined); if (typeof then === "function") then(); } else no(); })
+      .catch((e) => { toast("Couldn't save: " + deskErr(e), 6000); no(); });
   });
 }
 /* (Round LIB-1 / C, spec 4.2; guess post8/67) with Default Files ▸ "Also write the picture beside a saved project" (off by default) the desktop
@@ -22486,23 +22793,24 @@ function busyStart(text) {
 }
 function busySay(text) { if (BUSY_T) BUSY_T.textContent = text; }
 function busyEnd() { const b = document.getElementById("busy"); if (b) b.style.display = "none"; }
-function openFile(name, bytes, path, sure) {
-  if (zprjFile(name, bytes)) return zprjImport(name, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { open: true });      // a project file (Round I / 2)
-  if (!isZip(bytes)) return openText(name, utf8Text(bytes), path, sure);
+// how (Round r36, a drop's): { drop: wait until the screen is free, done({ ok, cancel, text }): what became of it }
+function openFile(name, bytes, path, sure, how) {
+  if (zprjFile(name, bytes)) return zprjImport(name, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { ...how, open: true });      // a project file (Round I / 2)
+  if (!isZip(bytes)) return openText(name, utf8Text(bytes), path, sure, how);
   dxfAdd = true;
   const big = bytes.length >= busyMin();
   if (big) busyStart("Opening " + name + "\u2026");
   zipUnpack(bytes, (err, parts) => {
     let d = null;
     const inner = !err && bundleInner(parts);                  // (run 15) a Project (with Other Files) .zip: its project
-    if (inner) { busyEnd(); return openFile(inner.name, inner.bytes, null, sure); }
+    if (inner) { busyEnd(); return openFile(inner.name, inner.bytes, null, sure, how); }
     try { if (err) throw err; d = pdraftDoc(parts); }
-    catch (e) { busyEnd(); return toast("Couldn't open " + name + ": " + deskErr(e), 6000); }
+    catch (e) { busyEnd(); if (how && how.done) how.done({ ok: false, text: "could not be opened: " + deskErr(e) }); return toast("Couldn't open " + name + ": " + deskErr(e), 6000); }
     // (run 16) the file as written, for newerCheck() once it is open
     try { NEWER_IN = { raw: JSON.parse(utf8Text(parts.get("document.json"))), parts: [...parts].filter(([n]) => !NEWER_KNOWN.test(n)) }; } catch (e) { NEWER_IN = null; }
-    if (!big) return openLoaded(name, d, path, sure);
+    if (!big) return openLoaded(name, d, path, sure, how);
     busySay("Building the patterns\u2026");
-    setTimeout(() => { try { openLoaded(name, d, path, sure); } finally { busyEnd(); } }, 40);
+    setTimeout(() => { try { openLoaded(name, d, path, sure, how); } finally { busyEnd(); } }, 40);
   });
 }
 /* ---- File ▸ Add ▸ Project (Round D / D4) ----
@@ -22668,10 +22976,10 @@ function libraryPath(name, where) {
    .pdraft file that is there, no other path). */
 function libraryItemRows(entry) {
   const where = typeof entry.path === "string" && entry.path ? entry.path : "";
-  return [{ hd: esc(entry.name) },
+  return [{ hd: entry.name },
     { n: "Add to Workspace", f: () => openGarmentDialog(entry.name, libDoc(entry), "add") },
     ...(where ? [{ n: "Copy the Path", f: () => copyText(where).then(() => toast("Copied: " + where)).catch(() => toast("The clipboard would not take it")) }] : []),
-    ...(where && DESK && DESK.showFile ? [{ n: "Show in Explorer", f: () => DESK.showFile(where).then((ok) => { if (!ok) toast("That file is no longer there: " + where, 6000); }).catch(() => toast("Couldn't show it")) }] : [])];
+    ...(where && DESK && DESK.showFile ? [{ n: "Show in Explorer", f: () => DESK.showFile(where).then((ok) => { if (!ok) toast("That file can't be shown: it is no longer there, or an earlier version saved it: " + where, 6000); }).catch(() => toast("Couldn't show it")) }] : [])];
 }
 /* (Round BETA8-1 / K, roadmap 3.C4, W9 Open Garment) The box before a garment comes in from the library (a double-click on it, Add to
    Workspace) or from File ▸ Add ▸ Project: Load Type Open (a new document, unsaved work asked about first) or Add (into the open one,
@@ -22744,7 +23052,7 @@ function libGarmentSVG(doc) {
 }
 // a button's thumbnail: its shape, colour and holes as its type has them
 function libButtonSVG(c) {
-  const sq = c.shape === "Square", col = /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#ffffff";
+  const sq = c.shape === "Square", col = safeColor(/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : "#ffffff", "#ffffff");
   const lum = [1, 3, 5].reduce((s, i, k) => s + parseInt(col.slice(i, i + 2), 16)*[0.299, 0.587, 0.114][k], 0), ink = lum < 110 ? "#d0d0d4" : "#202022";
   const holes = c.thread === "None" ? [] : c.thread === "Parallel" && !/4 holes/i.test(c.name || "") && /2 holes|Blouse/i.test(c.name || "") ? [[10, 12], [14, 12]] : [[10, 10], [14, 10], [10, 14], [14, 14]];
   return LIB_SVG((sq ? '<rect x="4" y="4" width="16" height="16" rx="2"' : '<circle cx="12" cy="12" r="8.5"') + ' fill="' + col + '" stroke="#9a9aa0" stroke-width="1"/>' +
@@ -22774,19 +23082,19 @@ function libFolders() {
   for (const f of st.folders.filter(x => x.cat === "garment")) out.push({ cat: "garment", id: f.id, name: f.name, own: true, items: mine.filter(e => e.folder === f.id).map((e, k) => garment(f.id, e, k, false, e.date || "")) });
   // Avatar: the two built-in avatars, the pose presets and the poses kept on this machine (guess post8/53)
   const avatar = (folder, p) => ({ cat: "avatar", folder, id: p.key, kind: "avatar", name: p.name, sub: "Gusset", ship: true, thumb: AV_FIGURE[p.key] || LIB_ICON.avatar,
-    use: () => avatarPresetPick(p.key), rows: () => [{ hd: esc(p.name) }, { n: "Add to Workspace", f: () => avatarPresetPick(p.key) }], more: () => [] });
+    use: () => avatarPresetPick(p.key), rows: () => [{ hd: p.name }, { n: "Add to Workspace", f: () => avatarPresetPick(p.key) }], more: () => [] });
   F("avatar", "male", "Male", AV_PRESETS.filter(p => p.key === "male" && !p.soon).map(p => avatar("male", p)));
   F("avatar", "female", "Female", AV_PRESETS.filter(p => p.key === "female" && !p.soon).map(p => avatar("female", p)));
-  const pose = (id, name, sub, ship, go) => ({ cat: "avatar", folder: "pose", id, kind: "pose", name, sub, ship, thumb: LIB_ICON.pose, use: go, rows: () => [{ hd: esc(name) }, { n: "Add to Workspace", f: go }], more: () => [] });
+  const pose = (id, name, sub, ship, go) => ({ cat: "avatar", folder: "pose", id, kind: "pose", name, sub, ship, thumb: LIB_ICON.pose, use: go, rows: () => [{ hd: name }, { n: "Add to Workspace", f: go }], more: () => [] });
   F("avatar", "pose", "Pose", [...POSE_PRESETS.filter(([k]) => k !== "file").map(([k, n]) => pose("pre-" + k, n, "Gusset", true, () => posePresetStep(k))),
     ...(S.poses || []).map(p => ({ ...pose("own-" + p.name, p.name, "Pose file", false, () => (S.av ? (setAvatar({ base: p.name, pose: {} }), toast("Pose \u201c" + p.name + "\u201d on " + avatarShown(S.av.name))) : toast("Load an avatar first (Avatar \u2192 Load Avatar\u2026)"))),
       more: () => [{ n: "Delete", f: () => { deletePose(p.name); libDraw(); } }] }))]);      // (Round LIB-1 / C: the pose list is the library's Pose folder; Register Pose keeps one there, guess post8/66)
   // Fabric: the five presets, each a fabric of the library with its preset's weight, thickness and Max Stretch
   F("fabric", "presets", "Presets", Object.keys(FABRIC_PHYS).filter(k => k !== "Custom").map(k => ({ cat: "fabric", folder: "presets", id: k, kind: "fabric", name: k, sub: "Gusset", ship: true,
-    thumb: libFabricSVG(k, FABRIC_PHYS[k]), use: () => libUseFabric(k), rows: () => [{ hd: esc(k) }, { n: "Add to Workspace", f: () => libUseFabric(k) }],
+    thumb: libFabricSVG(k, FABRIC_PHYS[k]), use: () => libUseFabric(k), rows: () => [{ hd: k }, { n: "Add to Workspace", f: () => libUseFabric(k) }],
     more: () => [{ n: "Assign to Selected Patterns", f: () => libUseFabric(k, true) }] })));
   // Trim: the button catalogue, the default buttonhole and topstitch, the zipper kinds
-  const trim = (folder, id, kind, name, thumb, go) => ({ cat: "trim", folder, id, kind, name, sub: "Gusset", ship: true, thumb, use: go, rows: () => [{ hd: esc(name) }, { n: "Add to Workspace", f: go }], more: () => [] });
+  const trim = (folder, id, kind, name, thumb, go) => ({ cat: "trim", folder, id, kind, name, sub: "Gusset", ship: true, thumb, use: go, rows: () => [{ hd: name }, { n: "Add to Workspace", f: go }], more: () => [] });
   F("trim", "button", "Button", BUTTON_CATALOGUE.map(([n, c], k) => trim("button", "cat" + k, "button", n, libButtonSVG({ name: n, ...c }), () => libUseTrim("button", () => catalogueAdd(k)))));
   F("trim", "buttonhole", "Buttonhole", [trim("buttonhole", "default", "buttonhole", LIB.buttonhole.one, LIB_ICON.buttonhole, () => libUseTrim("buttonhole", () => libUseNew("buttonhole", {})))]);
   F("trim", "topstitch", "Topstitch", [trim("topstitch", "default", "topstitch", LIB.topstitch.one, LIB_ICON.topstitch, () => libUseTrim("topstitch", () => libUseNew("topstitch", {})))]);
@@ -22849,11 +23157,11 @@ function libraryDialog() {
   const P = libParts(), vw = (k) => (LIBUI.view === k ? " on" : "");
   // (Round LIB-1 / C, spec 2.4) + at the tab's right: Add Folder\u2026, New Folder\u2026, Save to Library\u2026
   dlg.innerHTML = '<div class="lb-wrap"><div class="lb-top"><div class="lb-head dt">Library</div><button class="lb-ib" id="lb-plus" title="Add Folder, New Folder, Save to Library">+</button><button class="lb-ib" id="dlg-x" title="Close (Y)">\u2715</button></div>' +
-    '<div class="lb-main"><div class="lb-tree" role="tree">' + P.tree + '</div><div class="lb-pane">' +
-    '<div class="lb-bar"><span class="lb-pin" aria-hidden="true">\u{1F4CD}\ufe0e</span><span class="lb-crumb">' + P.crumb + '</span><span class="grow"></span>' +
+    '<div class="lb-main"><div class="lb-tree" role="tree">' + P.tree + '</div><div class="lb-pane">' + /* html-ok: libParts()'s markup, escaped there */
+    '<div class="lb-bar"><span class="lb-pin" aria-hidden="true">\u{1F4CD}\ufe0e</span><span class="lb-crumb">' + P.crumb + '</span><span class="grow"></span>' + /* html-ok: libParts()'s markup, escaped there */
     '<button class="lb-ib' + vw("tile") + '" data-v="tile" title="Tiles">\u25a6</button><button class="lb-ib' + vw("list") + '" data-v="list" title="List">\u2261</button></div>' +
     '<div class="lb-bar"><input type="text" id="lb-q" placeholder="Search for Keyword\u2026" autocomplete="off" spellcheck="false"><select id="lb-sort" title="Sort"><option value="name">Name</option><option value="date">Date Added</option></select></div>' +
-    '<div class="lb-items ' + (LIBUI.view === "list" ? "list" : "tile") + '" tabindex="0">' + P.items + '</div>' +
+    '<div class="lb-items ' + (LIBUI.view === "list" ? "list" : "tile") + '" tabindex="0">' + P.items + '</div>' + /* html-ok: libParts()'s markup, escaped there */
     '<div class="da"><button class="btn" id="lb-save">Save to Library\u2026</button></div></div></div></div>';
   dlg.className = "library drop"; dlg.style.display = "block";
   const wrap = dlg.querySelector(".lb-wrap");
@@ -22904,7 +23212,7 @@ function libParts() {
   const folderTile = (f) => '<div class="lb-tile lb-folder" data-f="' + esc(f.id) + '" title="' + esc(f.name) + ': ' + f.items.length + (f.items.length === 1 ? " item" : " items") + '"><span class="lb-th">' + LIB_ICON.folder + '</span><span class="lb-nm">' + esc(f.name) + '</span><i>' + f.items.length + '</i></div>';
   const tile = (it) => {
     const k = libItemKey(it), tip = it.name + "\n" + (it.kind === "garment" ? "Double-click: Open Garment (Open or Add)" : "Double-click: add it to the workspace");
-    return '<div class="lb-tile' + (LIBUI.sel === k ? " sel" : "") + '" data-k="' + esc(k) + '" title="' + esc(tip) + '"><span class="lb-th' + (it.kind === "avatar" ? " fig" : "") + '">' + it.thumb + '</span><span class="lb-nm">' + esc(list ? it.name : libShort(it.name, 16)) + '</span><i>' + esc(it.sub || "") + '</i></div>';
+    return '<div class="lb-tile' + (LIBUI.sel === k ? " sel" : "") + '" data-k="' + esc(k) + '" title="' + esc(tip) + '"><span class="lb-th' + (it.kind === "avatar" ? " fig" : "") + '">' + it.thumb /* html-ok: LIB_ICON, the lib…SVG() drawings or libThumbOf()'s checked picture */ + '</span><span class="lb-nm">' + esc(list ? it.name : libShort(it.name, 16)) + '</span><i>' + esc(it.sub || "") + '</i></div>';
   };
   const items = v.folders.map(folderTile).join("") + v.items.map(tile).join("") +
     (!v.folders.length && !v.items.length ? '<div class="hint">' + (LIBUI.q.trim() ? "Nothing here is called \u201c" + esc(LIBUI.q.trim()) + "\u201d." : "Nothing here yet.") + '</div>' : "");
@@ -22915,12 +23223,12 @@ function libDraw() {
   if (!dlgOpen() || !/library/.test(dlg.className)) return null;
   const P = libParts(), v = P.v, [cat, fid] = LIBUI.path, q1 = (s) => (dlg.querySelector ? dlg.querySelector(s) : null), qa = (el, s) => (el && el.querySelectorAll ? [...el.querySelectorAll(s)] : []);
   const tree = q1(".lb-tree"), crumb = q1(".lb-crumb"), box = q1(".lb-items");
-  if (tree) { tree.innerHTML = P.tree; qa(tree, ".lb-tr").forEach(r => r.onclick = () => { LIBUI.path = r.dataset.f ? [r.dataset.c, r.dataset.f] : [r.dataset.c]; LIBUI.sel = null; libDraw(); }); }
-  if (crumb) { crumb.innerHTML = P.crumb; const up = crumb.querySelector && crumb.querySelector("a"); if (up) up.onclick = () => { LIBUI.path = [cat]; libDraw(); }; }
+  if (tree) { tree.innerHTML = P.tree; /* html-ok: libParts()'s markup, escaped there */ qa(tree, ".lb-tr").forEach(r => r.onclick = () => { LIBUI.path = r.dataset.f ? [r.dataset.c, r.dataset.f] : [r.dataset.c]; LIBUI.sel = null; libDraw(); }); }
+  if (crumb) { crumb.innerHTML = P.crumb; /* html-ok: libParts()'s markup, escaped there */ const up = crumb.querySelector && crumb.querySelector("a"); if (up) up.onclick = () => { LIBUI.path = [cat]; libDraw(); }; }
   qa(dlg, "button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === LIBUI.view));
   if (box) {
     box.className = "lb-items " + (LIBUI.view === "list" ? "list" : "tile");
-    box.innerHTML = P.items;
+    box.innerHTML = P.items; /* html-ok: libParts()'s markup, escaped there */
     const byKey = new Map(v.items.map(it => [libItemKey(it), it]));
     qa(box, ".lb-folder").forEach(t => t.ondblclick = t.onclick = () => { LIBUI.path = [cat, t.dataset.f]; LIBUI.sel = null; libDraw(); });
     qa(box, ".lb-tile[data-k]").forEach(t => {
@@ -23022,13 +23330,13 @@ function libStoreAdd(kind, name, data, folder) {
   return it;
 }
 // a garment's own picture (Save with Thumbnail): a PNG kept with it
-const libThumbOf = (e) => (e && typeof e.thumb === "string" && /^data:image[/]png;base64,[A-Za-z0-9+/=]+$/.test(e.thumb) ? '<img alt="" src="' + e.thumb + '">' : "");
+const libThumbOf = (e) => (e && typeof e.thumb === "string" && /^data:image[/]png;base64,[A-Za-z0-9+/=]+$/.test(e.thumb) ? '<img alt="" src="' + escAttr(imageURL(e.thumb)) + '">' : "");
 // the folder rows of a category (New Folder…) or of a folder (one's own: Rename…, Delete; a folder on disk: Remove from Library)
 function libFolderRows(cat, fid) {
   const st = libStore(), f = fid && st.folders.find(x => x.id === fid), d = fid && /^d:/.test(fid) && libDiskOf(fid);
-  if (d) return [{ hd: esc(d.name) }, { n: "Remove from Library", f: () => libDiskRemove(d.id) }];
-  if (f) return [{ hd: esc(f.name) }, { n: "New Folder\u2026", f: () => libFolderNew(cat) }, { n: "Rename\u2026", f: () => libFolderRename(f.id) }, { sep: 1 }, { n: "Delete", f: () => libFolderDelete(f.id) }];
-  if (!fid) return [{ hd: esc((LIB_CATS.find(c => c[0] === cat) || [cat, cat])[1]) }, { n: "New Folder\u2026", f: () => libFolderNew(cat) }];
+  if (d) return [{ hd: d.name }, { n: "Remove from Library", f: () => libDiskRemove(d.id) }];
+  if (f) return [{ hd: f.name }, { n: "New Folder\u2026", f: () => libFolderNew(cat) }, { n: "Rename\u2026", f: () => libFolderRename(f.id) }, { sep: 1 }, { n: "Delete", f: () => libFolderDelete(f.id) }];
+  if (!fid) return [{ hd: (LIB_CATS.find(c => c[0] === cat) || [cat, cat])[1] }, { n: "New Folder\u2026", f: () => libFolderNew(cat) }];
   return [];
 }
 function libFolderNew(cat, name) {
@@ -23068,7 +23376,7 @@ function libFolderDelete(id, sure) {
 // More ▸ Move to ▸: the category's home folder and its folders of one's own (the one it is in left out)
 function libMoveRow(cat, cur, go) {
   const home = cat === "garment" ? [["", "My Garments"]] : [], list = [...home, ...libStore().folders.filter(f => f.cat === cat).map(f => [f.id, f.name])].filter(([id]) => id !== cur);
-  return { n: "Move to", menu: () => (list.length ? list.map(([id, n]) => ({ n: esc(n), f: () => go(id) })) : [{ n: "(no folder of your own: New Folder\u2026)", off: true }]) };
+  return { n: "Move to", menu: () => (list.length ? list.map(([id, n]) => ({ n: String(n), f: () => go(id) })) : [{ n: "(no folder of your own: New Folder\u2026)", off: true }]) };
 }
 function libGarmentMove(name, to) {
   try { kv().setItem(LIB_KEY, JSON.stringify(myPatterns().map(x => (x.name === name ? (to ? { ...x, folder: to } : (({ folder, ...y }) => y)(x)) : x)))); } catch (e) { return toast("This browser would not change its storage"); }
@@ -23092,7 +23400,7 @@ function libOwnItem(r, f) {
   if (r.kind !== "accessory") try { d = JSON.parse(r.data); } catch (e) {}
   const it = d && d.item, thumb = r.kind === "fabric" ? libFabricSVG(r.name, { weight: it && it.weight }) : r.kind === "button" && it ? libButtonSVG({ name: r.name, shape: it.shape, color: it.color, thread: it.thread }) : LIB_ICON_OF(r.kind);
   return { cat: f.cat, folder: f.id, id: r.id, kind: r.kind, name: r.name, sub: r.date, date: r.date, own: true, rec: r, thumb,
-    use: () => libUseOwn(r), rows: () => [{ hd: esc(r.name) }, { n: r.kind === "accessory" ? "Add to Avatar" : "Add to Workspace", f: () => libUseOwn(r) }],
+    use: () => libUseOwn(r), rows: () => [{ hd: r.name }, { n: r.kind === "accessory" ? "Add to Avatar" : "Add to Workspace", f: () => libUseOwn(r) }],
     more: () => [...(r.kind === "fabric" ? [{ n: "Assign to Selected Patterns", f: () => libAssignSel(libSpecText(r.data, r.name)) }, { sep: 1 }] : []), { n: "Rename\u2026", f: () => libItemRenameOwn(r.id) }, libMoveRow(f.cat, r.folder, (to) => { r.folder = to; libStoreSave(); libDraw(); }), { sep: 1 }, { n: "Delete", f: () => libItemDeleteOwn(r.id) }] };
 }
 function libItemRenameOwn(id, name) {
@@ -23274,7 +23582,7 @@ function libDiskFolders() {
     const fo = { cat, id: "d:" + d.id, name: d.name, disk: true, items: [] };
     fo.items = files.map(f => ({ cat, folder: fo.id, id: f.name, kind: f.kind, name: f.name.replace(/(\.[a-z]+)?\.(pdraft|json|glb|gltf|fbx|obj)$/i, ""), sub: d.name, date: f.date || "", disk: true,
       thumb: f.kind === "garment" ? LIB_ICON.garment : LIB_ICON_OF(f.kind), use: () => libDiskUse(d.id, f),
-      rows: () => [{ hd: esc(f.name) }, { n: f.kind === "accessory" ? "Add to Avatar" : "Add to Workspace", f: () => libDiskUse(d.id, f) }, { n: "Show in Explorer", f: () => DESK.libFolders.show(d.id, f.name).then((ok) => { if (!ok) toast("That file is no longer there: " + f.name); }) }],
+      rows: () => [{ hd: f.name }, { n: f.kind === "accessory" ? "Add to Avatar" : "Add to Workspace", f: () => libDiskUse(d.id, f) }, { n: "Show in Explorer", f: () => DESK.libFolders.show(d.id, f.name).then((ok) => { if (!ok) toast("That file is no longer there: " + f.name); }) }],
       more: () => [] }));
     out.push(fo);
   }
@@ -23416,19 +23724,25 @@ function libItemDrop(e) {
 window.addEventListener("dragover", (e) => { if (!libItemDragOf(e) || libPanelHas(e.target)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
 window.addEventListener("drop", (e) => { if (!libItemDragOf(e) || libPanelHas(e.target) || textField(e.target)) return; e.preventDefault(); libItemDrop(e); });
 // a file's text, by its kind: a DXF goes to the import dialog, anything else is a pattern document
-function openText(name, text, path, sure) {
+function openText(name, text, path, sure, how) {
   if (/\.dxf$/i.test(name)) return dxfInNumeric({ x: window.innerWidth - 640, y: 120 }, text, name);
   dxfAdd = true;
   let d = null;
   try { d = JSON.parse(text); } catch (e) {}
-  if (!d || typeof d !== "object" || !Array.isArray(d.pieces)) return toast("Couldn't read that — expected a pattern file (.pdraft or .json)");
+  if (!d || typeof d !== "object" || !Array.isArray(d.pieces)) {
+    if (how && how.done) how.done({ ok: false, text: "could not be opened: not a pattern file" });
+    return toast("Couldn't read that — expected a pattern file (.pdraft or .json)");
+  }
   NEWER_IN = null;                                             // (run 16: only a container of the frozen version is compared)
-  openLoaded(name, d, path, sure);
+  openLoaded(name, d, path, sure, how);
 }
 // a pattern document read from a file replaces the one that is open (after asking about unsaved work) and brings its own history timeline
-function openLoaded(name, d, path, sure) {
-  if (sure !== true && unsavedWork()) return askUnsaved("open " + name, () => openLoaded(name, d, path, true));
-  const was = { doc: JSON.parse(docJSON()), undo: S.undo, redo: S.redo, un: S.un, rn: S.rn, tree: [S.hoff, S.hsave, S.hui, S.histNext], images: S.images, av: [S.docAv, S.docAvAsk, S.docAvTried, S.docAvFile, S.avEmbed] };
+function openLoaded(name, d, path, sure, how) {
+  const done = (r) => { if (how && typeof how.done === "function") how.done(r); };
+  if (how && how.drop) return whenFree(() => openLoaded(name, d, path, sure, { ...how, drop: false }));
+  if (sure !== true && unsavedWork()) return askUnsaved("open " + name, () => openLoaded(name, d, path, true, how), () => done({ cancel: true, text: "not opened: cancelled" }));
+  let result = null;
+  const was ={ doc: JSON.parse(docJSON()), undo: S.undo, redo: S.redo, un: S.un, rn: S.rn, tree: [S.hoff, S.hsave, S.hui, S.histNext], images: S.images, av: [S.docAv, S.docAvAsk, S.docAvTried, S.docAvFile, S.avEmbed] };
   try {
     loadDoc(d); checkDoc(S.pieces, S.seams);
     avatarOwnBack();                                           // the document before this one may have had the avatar stood its own way
@@ -23445,12 +23759,15 @@ function openLoaded(name, d, path, sure) {
     avatarCheck();
     try { grainOffer(name, d.v || 0); } catch (e) { console.error(e); }      // (r25 follow-up) a file from before version 25 with imported grainlines: never in the way of opening it
     try { newerCheck(name); } catch (e) { NEWER = null; NEWER_IN = null; console.error(e); }      // (run 16) a file from a newer version: said, and kept where it can be
+    result = { ok: true, text: "opened: " + S.pieces.length + (S.pieces.length === 1 ? " pattern" : " patterns") };
   } catch (err) {
     NEWER_IN = null;
+    result = { ok: false, text: "could not be opened: " + ((err && err.message) || "it is not a pattern file this program can draw") };
     // back to the document that was open
     try { loadDoc(was.doc); S.images = was.images; S.undo = was.undo; S.redo = was.redo; S.un = was.un; S.rn = was.rn; [S.hoff, S.hsave, S.hui, S.histNext] = was.tree; [S.docAv, S.docAvAsk, S.docAvTried, S.docAvFile, S.avEmbed] = was.av; commit(); } catch (e) {}
     toast("Couldn't open " + name + ": " + ((err && err.message) || "it is not a pattern file this program can draw"), 6000);
   }
+  done(result);                                              // (outside the try: what follows a drop never rolls the document back)
 }
 // what loading did to the curves of a file from before 8 Oct 2026 (curvesIn()), as the end of a toast; "" if nothing
 function curveNote() {
@@ -23464,17 +23781,10 @@ const openGot = (f) => (f.data ? openFile(f.name, new Uint8Array(toBuffer(f.data
 const deskOpen = (job) => job.then((f) => { if (f) openGot(f); }).catch((e) => toast("Couldn't open: " + deskErr(e), 6000));
 function openDoc() { if (DESK) deskOpen(DESK.open()); else document.getElementById("file").click(); }
 // desktop only: the files opened or saved lately, newest first
+// (Round r37) the shell's own menu: the page is never told the list, so nothing in it can open one of those files by itself
 function showRecentMenu(x, y) {
-  DESK.recent().then((list) => {
-    hideDlg(); closeFlyouts();
-    menu.innerHTML = "";
-    const add = (cls, html, f) => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; if (f) d.onclick = () => { hideMenu(); f(); }; menu.appendChild(d); return d; };
-    add("hd", list.length ? "Recent files" : "No recent files yet");
-    for (const p of list) add("mi", '<span>' + esc(p.replace(/^.*[\\/]/, "")) + '</span><span class="k"></span>', () => deskOpen(DESK.openRecent(p))).title = p;
-    menu.style.display = "block";
-    menu.style.left = Math.max(4, Math.min(x - menu.offsetWidth - 6, window.innerWidth - menu.offsetWidth - 8)) + "px";
-    menu.style.top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
-  });
+  hideDlg(); closeFlyouts(); hideMenu();
+  deskOpen(DESK.recentMenu(Math.round(x), Math.round(y)).then((f) => { if (f && f.failed) { toast("Couldn't open: " + f.failed, 6000); return null; } return f; }));
 }
 document.getElementById("ex-json").onclick = () => saveDoc(false);
 document.getElementById("im-json").onclick = openDoc;
@@ -23563,7 +23873,7 @@ function histKind(st) {
 function histEntry(st) {
   const kind = histKind(st), t = st && st.tool ? REG.tools.find(x => x.id === st.tool) : null;
   const word = (st && st.n) || "Edit";
-  return { kind, tool: t ? t.name : "", word, html: (t ? iconSVG(t.icon, "currentColor") + (kind.k !== "tool" ? '<span class="tl-k">' + kind.icon + '</span>' : '') : kind.icon) + '<b>' + word.replace(/[<&]/g, "") + '</b>' };
+  return { kind, tool: t ? t.name : "", word, html: (t ? iconSVG(t.icon, "currentColor") + (kind.k !== "tool" ? '<span class="tl-k">' + kind.icon + '</span>' : '') : kind.icon /* html-ok: HIST_KINDS' own drawings */) + '<b>' + esc(word) + '</b>' };
 }
 function setTimeline(on) {
   S.ui = normUI({ ...S.ui, timeline: !!on }); saveUI();
@@ -24306,11 +24616,11 @@ function renderTimeline() {
   btn("tl-nav", "▶", "Step forward (" + keyOf("redo") + ")", redo).disabled = at >= steps.length;
   // the 3D states (Round F / 10): one chip each, a click opens its menu; while one is looked at, Back to Now
   btn("tl-nav tl-s3add", "3D State +", "Keep the garment as it is now as a 3D state, to look at or go back to later; kept in the file", state3Add);
-  for (const st of S.states3 || []) { const looking = G3.look && G3.look.id === st.id, b = btn("tl-nav tl-s3" + (looking ? " on" : ""), (looking ? "◉ " : "") + st.name.replace(/[<&]/g, ""), st.name + ": click for Look at It, Go Back to It, Rename, Delete; double-click to open it" + (looking ? " (being looked at)" : ""), (e) => state3Menu(st.id, e && e.clientX || 0, e && e.clientY || 0)); b.dataset.s3 = st.id; b.ondblclick = () => state3Open(st.id); }
+  for (const st of S.states3 || []) { const looking = G3.look && G3.look.id === st.id, b = btn("tl-nav tl-s3" + (looking ? " on" : ""), (looking ? "◉ " : "") + esc(st.name), st.name + ": click for Look at It, Go Back to It, Rename, Delete; double-click to open it" + (looking ? " (being looked at)" : ""), (e) => state3Menu(st.id, e && e.clientX || 0, e && e.clientY || 0)); b.dataset.s3 = st.id; b.ondblclick = () => state3Open(st.id); }
   if (G3.look) btn("tl-nav tl-s3back", "Back to Now", "Stop looking at the 3D state: the garment as it is", look3End);
   // (Round H1c / A: the two numbers each in a slot of fixed width, right-aligned, digits of one width: the name never moves)
   const lab = document.createElement("span"); lab.className = "tl-name";
-  lab.innerHTML = steps.length ? '<span class="num">' + at + '</span> / <span class="num">' + steps.length + '</span> \u00b7 ' + esc(at ? steps[at - 1].n : "Start") : "No steps yet"; head.appendChild(lab);
+  lab.innerHTML = steps.length ? '<span class="num">' + esc(at) + '</span> / <span class="num">' + steps.length + '</span> \u00b7 ' + esc(at ? steps[at - 1].n : "Start") : "No steps yet"; head.appendChild(lab);
   const help = document.createElement("span"); help.className = "hp-help"; help.textContent = "Click: select · double-click the body (⤴): go to that step · double-click the name (✎): rename · drag: move a card or the view · wheel: zoom"; head.appendChild(help);
   // (Round H1d / B, guess h1d/1) the undo rule, said where the lanes are
   if (hgOn() || Object.keys(S.hjump || {}).length) help.textContent = "Lanes: double-click a step to take only that group there · Ctrl+Z undoes the last step, whichever lane it is in · right-click a lane's name: rename, ungroup";
@@ -24403,7 +24713,7 @@ function garmentRuns() {
   if (G && G.sizes && grp) { const out = (grp.sizes || []).filter(z => G.sizes[z.id] > 0).map(z => ({ size: z, n: G.sizes[z.id] })); if (out.length) return out; }
   return [{ size: null, n: G && G.n > 1 ? G.n : 1 }];
 }
-const garmentTotal = () => garmentRuns().reduce((s, r) => s + r.n, 0);
+const garmentTotal = () => Number(garmentRuns().reduce((s, r) => s + r.n, 0));
 // the size group Select Grading lists: the one of the size in use, else the first (null: the document has none)
 function garmentGroup() {
   const G = S.grading, gs = (G && G.groups) || [];
@@ -24772,8 +25082,8 @@ function layoutJob() {
     if (!plan) continue;
     const pieces = ps.map(x => x.piece), tiles = usedTiles(plan, pieces), T = (q) => q.x.toFixed(3) + "," + q.y.toFixed(3);
     // (Round BETA8-1 / C2) the buffer spacing, the fabric's outline and the nesting information
-    const extra = ex.lines.map(l => { const S2 = st.lines[l.k] || { color: "#000000", dash: "solid" }; return '<path data-layer="' + l.k + '" d="M ' + l.pts.map(T).join(" L ") + (l.closed ? " Z" : "") + '" fill="none" stroke="' + (S2.color || "#000000") + '" stroke-width="0.25"' + (PRINT_DASH[S2.dash] ? ' stroke-dasharray="' + PRINT_DASH[S2.dash] + '"' : '') + '/>'; })
-      .concat(ex.texts.map(t => '<text data-layer="' + t.k + '" x="' + t.at.x.toFixed(2) + '" y="' + t.at.y.toFixed(2) + '" font-family="sans-serif" font-size="4" fill="#000">' + esc(t.t) + '</text>')).join("\n");
+    const extra = ex.lines.map(l => { const S2 = st.lines[l.k] || { color: "#000000", dash: "solid" }; return '<path data-layer="' + esc(l.k) + '" d="M ' + l.pts.map(T).join(" L ") + (l.closed ? " Z" : "") + '" fill="none" stroke="' + safeColor(S2.color || "#000000", "#000000") + '" stroke-width="0.25"' + (PRINT_DASH[S2.dash] ? ' stroke-dasharray="' + PRINT_DASH[S2.dash] + '"' : '') + '/>'; })
+      .concat(ex.texts.map(t => '<text data-layer="' + esc(t.k) + '" x="' + t.at.x.toFixed(2) + '" y="' + t.at.y.toFixed(2) + '" font-family="sans-serif" font-size="4" fill="#000">' + esc(t.t) + '</text>')).join("\n");
     jobs.push({ plan, tiles, pieces, html: printHTML(plan, tiles, printInner(pieces, { ...st, info: { ...st.info, grainline: true } }, S.unit) + (extra ? "\n" + extra : ""), st, layoutOf().name || "Pattern layout") });
   }
   if (!jobs.length) return null;
@@ -24781,7 +25091,7 @@ function layoutJob() {
   const f = (v) => +v.toFixed(3), pages = [], css = [];
   jobs.forEach((j, g) => {
     css.push("@page g" + g + " { size: " + f(j.plan.pw) + "mm " + f(j.plan.ph) + "mm; margin: 0 }");
-    for (const m of j.html.match(/<svg xmlns[\s\S]*?<\/svg>/g) || [])
+    for (const m of j.html.match(/<svg xmlns[\s\S]*?<\/svg>/g) || []) /* html-ok: pages printHTML() built, each value in them escaped there */
       pages.push(m.replace('class="page"', 'class="page" style="page: g' + g + '"').replace(/id="pat"/g, 'id="pat' + g + '"').replace(/href="#pat"/g, 'href="#pat' + g + '"').replace(/id="clip(\d+)"/g, 'id="clip' + g + '_$1"').replace(/url\(#clip(\d+)\)/g, 'url(#clip' + g + '_$1)'));
   });
   const html = '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(layoutOf().name || "Pattern layout") + '</title><style>' + css.join(" ") + ' html, body { margin: 0; padding: 0; background: #fff } ' +
@@ -25058,7 +25368,7 @@ function layoutTurn(key, by, flip) {
 const layWays = (key) => { const c = key && layoutCopies().find(x => x.key === key); return c ? grainRots(c.src) : [0]; };
 const LAY_ONEWAY = "One Way: this pattern is not turned. Its Grain Orientation (Property Editor) or the layout's Grain Direction (Nest Settings) allows more";
 function layoutMenu(x, y, key) {
-  const L = layoutOf(), w = layWays(key), items = [{ hd: "Print Layout" + (key ? " \u00b7 " + esc(((layoutPieces().find(p => p.key === key) || {}).piece || {}).name || "") : "") }];
+  const L = layoutOf(), w = layWays(key), items = [{ hd: "Print Layout" + (key ? " \u00b7 " + (((layoutPieces().find(p => p.key === key) || {}).piece || {}).name || "") : "") }];
   if (key) {
     items.push({ n: "Turn 180\u00b0", off: !w.includes(180), f: () => w.includes(180) ? layoutTurn(key, 180) : toast(LAY_ONEWAY) });
     items.push({ n: "Turn 90\u00b0 clockwise", off: !w.includes(90), f: () => w.includes(90) ? layoutTurn(key, 90) : toast("Only with Four Way (the pattern's Grain Orientation) or the layout's Grain Direction \u201cAny direction\u201d") });
@@ -25087,30 +25397,30 @@ function layoutCmd(what) {
 function layoutProps(pr) {
   // (r19 follow-up, H25) in a fabric's tab the paper fields are that fabric's own roll (made from the default on its first change); in
   // All the layout's own, the default for every fabric without a roll of its own
-  const L0 = layoutOf(), fk = S.layFab, own = fk != null && L0.rolls && L0.rolls[String(fk)], L = fk != null ? rollOf(fk) : L0, st = layoutStats(), sheet = layoutSheet(), opt = (v, cur, t) => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + t + '</option>';
+  const L0 = layoutOf(), fk = S.layFab, own = fk != null && L0.rolls && L0.rolls[String(fk)], L = fk != null ? rollOf(fk) : L0, st = layoutStats(), sheet = layoutSheet(), opt = (v, cur, t) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(t) + '</option>';
   const sec = (name, body) => '<details class="pe" open><summary>' + name + '</summary>' + body + '</details>', ro = (label, v) => '<div class="row"><label>' + label + '</label><span style="font-family:var(--mono);font-size:10.5px;color:#e4e4e4">' + v + '</span></div>';
   pr.innerHTML = '<h2>Print Layout</h2>' +
     sec("Information", (fk != null ? '<div class="note" style="margin:2px 0 6px">The roll of ' + esc((layoutFabrics().find(f => f.id === fk) || {}).name || "this fabric") + (own ? ': its own. <button class="btn" id="ly-roll-def">Use the default</button>' : ': the default until something below is changed') + '</div>' : layoutGroups().length > 1 ? '<div class="note" style="margin:2px 0 6px">The default roll, for every fabric without one of its own (a fabric\'s tab sets its own)</div>' : '') +
       '<div class="row"><label>Project name</label><input type="text" class="w" id="ly-name" value="' + esc(L.name) + '"></div>' +
       '<div class="row"><label>Paper</label><select class="w" id="ly-paper">' + PAPERS.filter(p => p[0] !== "full").map(p => opt(p[0], L.paper, p[1])).join("") + '</select></div>' +
-      (L.paper === "rollc" ? '<div class="row"><label>Roll width (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-cw" value="' + L.customW + '"></div>' : '') +
-      (L.paper === "custom" ? '<div class="row"><label>Sheet W / H (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="ly-cw" value="' + L.customW + '"><input type="text" inputmode="decimal" data-num="1" class="s" id="ly-ch" value="' + L.customH + '"></div>' : '') +
+      (L.paper === "rollc" ? '<div class="row"><label>Roll width (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-cw" value="' + esc(L.customW) + '"></div>' : '') +
+      (L.paper === "custom" ? '<div class="row"><label>Sheet W / H (mm)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="ly-cw" value="' + esc(L.customW) + '"><input type="text" inputmode="decimal" data-num="1" class="s" id="ly-ch" value="' + esc(L.customH) + '"></div>' : '') +
       (sheet.roll ? '' : '<div class="row"><label>Orientation</label><select class="w" id="ly-orient">' + opt("portrait", L.orient, "Portrait") + opt("landscape", L.orient, "Landscape") + '</select></div>' +
-        '<div class="row"><label title="How many sheets side by side make up the width patterns are nested on">Sheets across</label><input type="text" inputmode="decimal" data-num="1" id="ly-cols" min="1" max="20" step="1" value="' + L.cols + '"></div>' +
-        '<div class="row"><label title="How far each sheet overlaps the next, for gluing">Overlap (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-ov" min="0" max="50" value="' + L.overlap + '"></div>') +
-      '<div class="row"><label title="The border round each sheet that is cut off (0 to 30 mm); the printer needs some, and the printed sheet has a cut line there. Nothing is laid on it">Cut-off margin (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-margin" min="0" max="30" value="' + L.margin + '"></div>' +
+        '<div class="row"><label title="How many sheets side by side make up the width patterns are nested on">Sheets across</label><input type="text" inputmode="decimal" data-num="1" id="ly-cols" min="1" max="20" step="1" value="' + esc(L.cols) + '"></div>' +
+        '<div class="row"><label title="How far each sheet overlaps the next, for gluing">Overlap (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-ov" min="0" max="50" value="' + esc(L.overlap) + '"></div>') +
+      '<div class="row"><label title="The border round each sheet that is cut off (0 to 30 mm); the printer needs some, and the printed sheet has a cut line there. Nothing is laid on it">Cut-off margin (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-margin" min="0" max="30" value="' + esc(L.margin) + '"></div>' +
       ro("Width", metricAnd(st.width)) + ro("Length", metricAnd(st.length, true))) +
     sec("Nesting", garmentRows(opt) + cwRow("cwl", "Colorway", "row") /* (Round CW-1 / D, S4 085: the marker's fills in that colorway, made current) */ + '<div class="row"><label title="How a pattern may be turned when nesting: 1-way never, 2-way by half a turn, Any by quarter turns">Grain Direction</label><select class="w" id="ly-grain">' + GRAINS.map(g => opt(g[0], L.grain, g[1])).join("") + '</select></div>' +
-      '<div class="row"><label>Pattern spacing (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-gap" min="0" max="100" value="' + L.gap + '"></div>' +
+      '<div class="row"><label>Pattern spacing (mm)</label><input type="text" inputmode="decimal" data-num="1" id="ly-gap" min="0" max="100" value="' + esc(L.gap) + '"></div>' +
       // (Round r13 / 9) Buffer Spacing: room round each pattern on its own four sides; Link types the four as one
       '<div class="row"><label title="Room kept clear round each pattern, on its own left, right, top and bottom (they turn with the pattern), on top of the pattern spacing">Buffer Spacing (mm)</label><span></span></div>' +
-      [["l", "Left"], ["r", "Right"], ["t", "Top"], ["b", "Bottom"]].map(([k, n]) => '<div class="row"><label style="padding-left:12px">' + n + '</label><input type="text" inputmode="decimal" data-num="1" id="ly-bf-' + k + '" min="0" max="100" step="0.5" value="' + L.buffer[k] + '"></div>').join("") +
+      [["l", "Left"], ["r", "Right"], ["t", "Top"], ["b", "Bottom"]].map(([k, n]) => '<div class="row"><label style="padding-left:12px">' + n + '</label><input type="text" inputmode="decimal" data-num="1" id="ly-bf-' + k + '" min="0" max="100" step="0.5" value="' + esc(L.buffer[k]) + '"></div>').join("") +
       '<div class="row"><label for="ly-bf-link" style="padding-left:12px" title="Linked: a value typed in one goes to all four">Link</label><input type="checkbox" id="ly-bf-link"' + (L.buffer.link ? ' checked' : '') + '></div>' +
       '<div class="row"><label>Preferred outline</label><select class="w" id="ly-outline">' + opt("sa", L.outline, "Seam Allowance") + opt("seam", L.outline, "Seam Line") + '</select></div>' +
       '<div class="row"><label for="ly-pairs" title="Of a pattern cut more than once, every second copy is mirrored (a left and a right)">Mirror every second copy</label><input type="checkbox" id="ly-pairs"' + (L.pairs ? ' checked' : '') + '></div>' +
       '<div class="btns"><button class="btn" id="ly-nest">Nest Patterns</button><button class="btn" id="ly-un">Remove Nesting</button></div>') +
     sec("Efficiency", ro("Marker Length", metricAnd(st.length, true)) + (garmentTotal() > 1 ? ro("Average Per Garment", metricAnd(st.length/garmentTotal(), true)) : "") + ro("Consumption", st.use.toFixed(2) + " %") + ro("Remnant", st.waste.toFixed(2) + " %") + ro("Pattern placed", (st.placed/100).toFixed(1) + " cm\u00b2") + ro("Remnant", (Math.max(0, st.total - st.placed)/100).toFixed(1) + " cm\u00b2")) +
-    sec("Pattern", ro("Patterns", st.patterns) + ro("Placed pieces", st.count) + ro(sheet.roll ? "Roll" : "Sheets", sheet.roll ? metricAnd(sheet.pw) + " wide" : st.sheets + " (" + sheet.cols + " \u00d7 " + st.rows + ")")) +
+    sec("Pattern", ro("Patterns", esc(st.patterns)) + ro("Placed pieces", esc(st.count)) + ro(sheet.roll ? "Roll" : "Sheets", sheet.roll ? metricAnd(sheet.pw) + " wide" : esc(st.sheets + " (" + sheet.cols + " \u00d7 " + st.rows + ")"))) +
     '<div class="note" style="margin-top:6px">Quantity is set on each pattern (Simulation mode, Property Editor). What is printed (seam allowance, notches, names\u2026) is chosen with the buttons in the corner of the layout.</div>';
   const g = (id) => document.getElementById(id), set = (id, f, fit) => { const el = g(id); if (el) el.onchange = () => { push(); f(el); S.layout = normLayout(L0); commit(); if (fit) layoutFit(); }; };
   // where a paper field is written: the tab's fabric's own roll (made from what it uses now), or the layout's
@@ -25133,8 +25443,8 @@ function layoutProps(pr) {
 function garmentRows(opt) {
   const G = layoutOf().garments, sizes = !!(G && G.sizes), grp = garmentGroup(), nOf = (z) => (G && G.sizes && G.sizes[z.id]) || 0;
   return '<div class="row"><label title="How many garments go on the marker: of the size in use (Current), or a number of each size (Select Grading)">Number of Garment</label><select class="w" id="ly-gmode">' +
-    opt("current", sizes ? "sizes" : "current", "Current") + (grp ? opt("sizes", sizes ? "sizes" : "current", "Select Grading") : "") + '</select></div>' +
-    (sizes && grp ? grp.sizes.map(z => '<div class="row"><label style="padding-left:12px">' + esc(z.name) + '</label><input type="text" inputmode="decimal" data-num="1" data-gsize="' + z.id + '" value="' + nOf(z) + '"></div>').join("")
+    opt("current", sizes ? "sizes" : "current", "Current") + (grp ? opt("sizes", sizes ? "sizes" : "current", "Select Grading") : "") + '</select></div>' + /* html-ok: opt is layoutProps()'s, which escapes */
+    (sizes && grp ? grp.sizes.map(z => '<div class="row"><label style="padding-left:12px">' + esc(z.name) + '</label><input type="text" inputmode="decimal" data-num="1" data-gsize="' + esc(z.id) + '" value="' + esc(nOf(z)) + '"></div>').join("")
       : '<div class="row"><label style="padding-left:12px">Total</label><input type="text" inputmode="decimal" data-num="1" id="ly-gtotal" value="' + garmentTotal() + '"></div>');
 }
 // Select Grading's numbers as they stand: the garments' own, else one of the size in use
@@ -25331,12 +25641,13 @@ function menuRows(el, items, level, again) {
     .filter((it, k, a) => !(it.sep && (k === 0 || a[k - 1].sep || k === a.length - 1)));
   for (const it of rows) {
     const d = document.createElement("div");
-    if (it.hd) { d.className = "hd"; d.innerHTML = it.hd; }
+    // (Round r37) a menu's header, names, keys and notes are text: a caller never escapes one. it.ic alone is markup, the program's own drawing
+    if (it.hd) { d.className = "hd"; d.innerHTML = it.strong ? "<b>" + esc(it.hd) + "</b>" : esc(it.hd); }
     else if (it.sep) d.className = "sep";
     else {
       d.className = "mi" + (it.menu ? " hassub" : "") + (it.sub ? " sub" : "") + (it.off ? " off" : "");
       // (a greyed row says why in words as well: "not built yet", or what it needs; never by its colour alone)
-      d.innerHTML = '<span>' + (it.on === undefined ? "" : it.on ? "\u2713 " : "\u2007\u2007") + (it.ic ? '<i class="mic">' + it.ic + '</i>' : '') + it.n + '</span><span class="k">' + (it.menu ? "\u25b8" : it.note ? (it.k ? it.k + " \u00b7 " : "") + it.note : (it.k || "")) + '</span>';
+      d.innerHTML = '<span>' + (it.on === undefined ? "" : it.on ? "\u2713 " : "\u2007\u2007") + (it.ic ? '<i class="mic">' + it.ic /* html-ok: toolIcon()'s drawing from the registry, the only writer of ic */ + '</i>' : '') + esc(it.n) + '</span><span class="k">' + (it.menu ? "\u25b8" : esc(it.note ? (it.k ? it.k + " \u00b7 " : "") + it.note : (it.k || ""))) + '</span>';
       if (it.off) { d.style.opacity = ".45"; if (it.note) d.title = it.n + ": " + it.note; }
       if (it.menu) {
         const open = () => openSub(level + 1, it.menu, d);
@@ -25421,7 +25732,7 @@ function menuSearch(el, items, x, y, above, q) {
   inp.oninput = () => {
     const t = inp.value.trim().toLowerCase();
     const rows = t ? menuFlat(items).filter(it => String(it.n).toLowerCase().includes(t)) : items;
-    menuRows(el, t && !rows.length ? [{ hd: "Nothing called \u201c" + esc(inp.value.trim()) + "\u201d" }] : rows, 0, (r) => listMenu(r, x, y, above));
+    menuRows(el, t && !rows.length ? [{ hd: "Nothing called \u201c" + inp.value.trim() + "\u201d" }] : rows, 0, (r) => listMenu(r, x, y, above));
     if (items.tabs) menuTabs(el, items, x, y, above, "all");      // (Round BETA8-1 / L) the search looks through the whole menu: All
     menuSearch(el, items, x, y, above, inp.value);
     fitMenu(el, x, y, null, above);
@@ -25494,7 +25805,7 @@ function buildSelectors() {
     const open = () => { clearTimeout(hoverT); hideMenu(); const r = b.getBoundingClientRect(); listMenu(items(), r.right + 6, r.top); menuHover = b; popOwner = b; };
     b.onclick = (e) => { e.stopPropagation(); open(); };
     // on hover (Round CF): the list opens as the pointer comes onto the button
-    b.onmouseenter = () => { if (menuHover !== b || menu.style.display !== "block") open(); else clearTimeout(hoverT); };
+    b.onmouseenter = () => { if (dlgKeeps()) return; if (menuHover !== b || menu.style.display !== "block") open(); else clearTimeout(hoverT); };
     b.onmouseleave = () => { if (menuHover === b) hoverLeave(); };
     host.appendChild(b);
   };
@@ -25592,7 +25903,7 @@ function libItemDelete(kind, id) {
   commit();
 }
 function libItemRows(kind, it) {
-  return [{ hd: esc(it.name) },
+  return [{ hd: it.name },
     { n: "Duplicate", f: () => { push("Duplicate " + LIB[kind].name); const c = libAdd(kind, it); obState().tab = kind; obState().sel = c.id; commit(); } },
     { n: "Rename…", f: () => libItemRename(kind, it) },
     { n: "Export…", f: () => libItemExport(kind, it) },
@@ -25638,14 +25949,14 @@ function renderOB() {
   for (const [id, on] of [["ob-add", lib || o.tab === "graphic"], ["ob-copy", lib && o.sel != null], ["ob-assign", lib && o.sel != null]]) { const b = el(id); if (b) { b.disabled = !on; b.style.display = o.tab === "grading" ? "none" : ""; } }      // (the Grading tab has its own + Add and Assign)
   items.innerHTML = "";
   const row = (cls, html, onclick, ondel) => {
-    const d = document.createElement("div"); d.className = "obi" + cls; d.innerHTML = html;
+    const d = document.createElement("div"); d.className = "obi" + cls; d.innerHTML = html; /* html-ok: row()'s callers hand markup strings, each traced where it is built */
     d.onclick = onclick;
     const x = d.querySelector(".x"); if (x && ondel) x.onclick = (e) => { e.stopPropagation(); ondel(); };
     items.appendChild(d);
   };
   if (lib) {
     const used = o.tab === "fabric" ? new Set(S.pieces.map(p => (fabricOf(p) || {}).id)) : new Set();
-    for (const it of libOf()[o.tab]) row(it.id === o.sel ? " on" : "", '<span class="ck">' + (used.has(it.id) ? "\u2713" : "") + '</span><span class="sw" style="background:' + (it.color || "#3a3a3c") + '"></span><span class="nm">' + esc(it.name) + '</span><button class="x" title="Delete">\u00d7</button>',
+    for (const it of libOf()[o.tab]) row(it.id === o.sel ? " on" : "", '<span class="ck">' + (used.has(it.id) ? "\u2713" : "") + '</span><span class="sw" style="background:' + safeColor(it.color || "#3a3a3c", "#3a3a3c") + '"></span><span class="nm">' + esc(it.name) + '</span><button class="x" title="Delete">\u00d7</button>',
       () => obSelect(o.tab, it.id), () => libItemDelete(o.tab, it.id));
     // (Round BETA8-1 / H, roadmap 2.C33) each item's "…" menu, before its ×
     for (let k = 0; k < items.children.length; k++) { const d = items.children[k], it = libOf()[o.tab][k], x = it && d.querySelector && d.querySelector(".x"); if (!x) continue;
@@ -25659,7 +25970,7 @@ function renderOB() {
     if (!libOf()[o.tab].length) items.innerHTML = '<div class="note">None yet. <b>+ Add</b> makes one.</div>';
     // (Round CW-1 / B, spec 2.5: the reference's Switch Colorway) the Fabric tab's colorway chips: a click makes that colorway current
     if (o.tab === "fabric" && cwOn()) { const bar = document.createElement("div"); bar.className = "cw-chips"; const used = cwUsed();
-      bar.innerHTML = S.colorways.list.map(c => { const cols = cwColors(c, used).slice(0, 3); return '<button type="button" class="cw-chip' + (c.id === S.colorways.cur ? ' cur' : '') + '" data-cwchip="' + c.id + '"' + (c.id === S.colorways.cur ? ' aria-pressed="true"' : '') + ' title="' + esc(c.name) + (c.id === S.colorways.cur ? ' (current)' : ': make it current') + '">' + cols.map(v => '<span style="background:' + v + '"></span>').join("") + '<b>' + esc(c.name.replace(/^Colorway /, "")) + '</b></button>'; }).join("");
+      bar.innerHTML = S.colorways.list.map(c => { const cols = cwColors(c, used).slice(0, 3); return '<button type="button" class="cw-chip' + (c.id === S.colorways.cur ? ' cur' : '') + '" data-cwchip="' + esc(c.id) + '"' + (c.id === S.colorways.cur ? ' aria-pressed="true"' : '') + ' title="' + esc(c.name) + (c.id === S.colorways.cur ? ' (current)' : ': make it current') + '">' + cols.map(v => '<span style="background:' + v + '"></span>').join("") + '<b>' + esc(c.name.replace(/^Colorway /, "")) + '</b></button>'; }).join("");
       for (const b of bar.querySelectorAll ? bar.querySelectorAll("[data-cwchip]") : []) b.onclick = () => cwSwitch(+b.dataset.cwchip);
       items.insertBefore ? items.insertBefore(bar, items.firstChild) : items.appendChild(bar); }
     // (Round BETA8-1 / C3, roadmap 1.T2) the Button tab: ready-made buttons from the catalogue
@@ -25677,7 +25988,7 @@ function renderOB() {
     for (const p of S.pieces) for (const g of p.graphics || []) {
       n++;
       const im = (S.images || []).find(x => x.id === g.img), sel = S.selGfx && S.selGfx.pid === p.id && S.selGfx.gid === g.id;
-      row(sel ? " on" : "", '<span class="ck">' + (g.lock ? "\u{1F512}" : "") + '</span><span class="sw" style="background-image:url(' + (im ? im.data : "") + ')"></span><span class="nm">' + esc(g.name) + '</span><span class="sub">' + esc(p.name) + '</span><button class="x" title="Delete">\u00d7</button>',
+      row(sel ? " on" : "", '<span class="ck">' + (g.lock ? "\u{1F512}" : "") + '</span><span class="sw" style="background-image:' + cssImage(im ? im.data : "") + '"></span><span class="nm">' + esc(g.name) + '</span><span class="sub">' + esc(p.name) + '</span><button class="x" title="Delete">\u00d7</button>',
         () => { setTool("transform_graphic"); S.sel = [p.id]; S.selGfx = { pid: p.id, gid: g.id }; ui(); draw(); }, () => { push(); p.graphics.splice(p.graphics.indexOf(g), 1); S.selGfx = null; commit(); });
     }
     if (!n) items.innerHTML = '<div class="note">No graphics. <b>+ Add</b> picks the Graphic tool: click a pattern to place a picture.</div>';
@@ -25781,7 +26092,7 @@ function pomRows(row, items) {
     const inf = measureInfo(m, S.pieces), sizes = pomSizes(m);
     const per = sizes.length > 1 ? '<span class="sub" title="Each shown size of its pattern\u2019s size group">' + sizes.map(z => esc(z.name) + " " + fmt(z.len)).join(" · ") + '</span>' : "";
     row((S.selMeas || []).includes(m.id) ? " on" : "", '<span class="ck">↔</span><span class="nm">' + esc(m.name || "Measurement " + (k + 1)) + '</span><span class="sub">' + (inf ? fmt(inf.len) + " " + S.unit : "") + '</span>' + per +
-      '<button class="ren" data-pomren="' + m.id + '" title="Rename">✎</button><button class="x" title="Delete">×</button>',
+      '<button class="ren" data-pomren="' + esc(m.id) + '" title="Rename">✎</button><button class="x" title="Delete">×</button>',
       () => { setTool("edit_pom"); S.selMeas = [m.id]; ui(); draw(); }, () => { push("Delete Point of Measure"); S.measures = S.measures.filter(x => x.id !== m.id); S.selMeas = (S.selMeas || []).filter(id => id !== m.id); commit(); });
     const last = items.lastChild, ren = last && last.querySelector && last.querySelector("[data-pomren]");
     if (ren) ren.onclick = (e) => { if (e && e.stopPropagation) e.stopPropagation(); pomRename(m); };
@@ -25803,31 +26114,31 @@ function libProps(pr, kind, it) {
   const L = LIB[kind], secs = [];
   for (const f of L.fields) { let s = secs.find(x => x.n === f[0]); if (!s) secs.push(s = { n: f[0], f: [] }); s.f.push(f); }
   const field = ([, k, label, type, unit]) => {
-    const id = 'lp-' + k, v = it[k];
+    const id = esc('lp-' + k), v = it[k];
     // (Q2 of the overnight report, the maintainer's answer, guess post8/75) a button's or buttonhole's registered mesh is a choice of its
     // Shape list: "Mesh: <name>" (selected while it has one) or "Mesh…" (registers one onto this type); the stored shape stays underneath
-    if (k === "shape" && meshShaped(kind)) return '<div class="row"><label>' + label + '</label><select class="w" id="' + id + '">' + type.map(o => '<option' + (!it.mesh && o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join("") +
+    if (k === "shape" && meshShaped(kind)) return '<div class="row"><label>' + esc(label) + '</label><select class="w" id="' + id + '">' + type.map(o => '<option' + (!it.mesh && o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join("") +
       '<option value="' + MESH_OPT + '"' + (it.mesh ? ' selected' : '') + '>' + (it.mesh ? 'Mesh: ' + esc(it.mesh.name) + ' (' + ((accGeom(it.mesh) || { I: [] }).I.length/3) + ' triangles)' : 'Mesh…') + '</option></select></div>';
     const input = Array.isArray(type) ? '<select class="w" id="' + id + '">' + type.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join("") + '</select>'
-      : type === "color" ? '<input type="color" id="' + id + '" value="' + v + '">' : type === "check" ? '<input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + '>'
-      : type === "num" ? '<input type="text" inputmode="decimal" data-num="1" step="0.1" id="' + id + '" value="' + v + '">' : '<input type="text" class="w" id="' + id + '" value="' + esc(v) + '">';
-    return '<div class="row"><label>' + label + (unit ? ' (' + unit + ')' : '') + '</label>' + input + '</div>';
+      : type === "color" ? '<input type="color" id="' + id + '" value="' + safeColor(v, "#000000") + '">' : type === "check" ? '<input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + '>'
+      : type === "num" ? '<input type="text" inputmode="decimal" data-num="1" step="0.1" id="' + id + '" value="' + esc(v) + '">' : '<input type="text" class="w" id="' + id + '" value="' + esc(v) + '">';
+    return '<div class="row"><label>' + esc(label) + (unit ? ' (' + esc(unit) + ')' : '') + '</label>' + input + '</div>';
   };
   // (Round FIX-2 / C10) a fabric's Material as the reference's: the tabs Front / Back / Side (the one in front underlined and bold)
   const faceTab = LIB_FACE.tab, fabMat = (s) => {
     const tabs = '<div class="facetabs" role="tablist">' + [["front", "Front"], ["back", "Back"], ["side", "Side"]].map(([k, n]) => '<button type="button" role="tab" class="ftab' + (k === faceTab ? ' on' : '') + '" aria-selected="' + (k === faceTab) + '" data-face="' + k + '">' + n + '</button>').join("") + '</div>';
-    if (faceTab === "front") return tabs + s.f.filter(f => f[1] !== "back").map(field).join("") + fabTexRows(it);
+    if (faceTab === "front") return tabs + s.f.filter(f => f[1] !== "back").map(field).join("") + fabTexRows(it); /* html-ok: field() escapes; the rows are LIB's own */
     const v = fabFace(it, faceTab), sel = (k, list, cur) => '<select class="w" id="lf-' + k + '">' + list.map(o => '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>').join("") + '</select>';
     return tabs + '<div class="row"><label>Texture Mapping</label>' + sel("mapping", FACE_MAPPINGS, v.mapping) + '</div><div class="row"><label>Type</label>' + sel("type", FACE_TYPES, v.type) + '</div>' +
-      '<div class="row"><label>Color</label><input type="color" id="lf-color" value="' + v.color + '"></div>';
+      '<div class="row"><label>Color</label><input type="color" id="lf-color" value="' + safeColor(v.color, "#000000") + '"></div>';
   };
   // (Round FIX-3 / D) a fabric's Physical Property ends with its Detail, folded as the reference's (session 5 frames 022-025)
   const fabDetail = () => { const ph = fabricPhys(it), d = it.dir || {}, row = (id, label, v) => '<div class="row"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" id="' + id + '" value="' + v + '"></div>';
-    return '<details class="pe" id="lp-detail"' + (LIB_FACE.detail ? ' open' : '') + '><summary>Detail</summary>' + FAB_DETAIL.map(([k, label]) => row("ld-" + k, label + " (%)", Number.isFinite(d[k]) ? d[k] : 100)).join("") +
+    return '<details class="pe" id="lp-detail"' + (LIB_FACE.detail ? ' open' : '') + '><summary>Detail</summary>' + FAB_DETAIL.map(([k, label]) => row("ld-" + k, label + " (%)", Number.isFinite(d[k]) ? Number(d[k]) : 100)).join("") +
       row("ld-friction", "Friction", +ph.friction.toFixed(3)) + '<div class="note">100 % is the preset as it is. Weft runs across the grain line, warp along it, the right bias up and to the right of it.</div></details>'; };
   // (Round LIB-1 / E) a type's registered mesh: its name and triangles, Remove (back to its Shape), or Register… for one
   const meshSec = TRIM_REG[kind] && !meshShaped(kind) ? '<details class="pe" open><summary>Mesh</summary><div class="row"><label>Mesh</label>' + (it.mesh ? '<span class="w">' + esc(it.mesh.name) + ' (' + ((accGeom(it.mesh) || { I: [] }).I.length/3) + ' triangles)</span> <button type="button" class="btn" id="lp-mesh-x">Remove</button>' : '<span class="w">None: drawn by its Shape</span> <button type="button" class="btn" id="lp-mesh-reg">' + TRIM_REG[kind] + '…</button>') + '</div></details>' : '';
-  pr.innerHTML = '<h2>' + L.name + '</h2>' + secs.map(s => '<details class="pe" open><summary>' + s.n + '</summary>' + (kind === "fabric" && s.n === "Material" ? fabMat(s) : s.f.map(field).join("") + (kind === "fabric" && s.n === "Physical Property" ? fabDetail() : "")) + '</details>').join("") + meshSec +
+  pr.innerHTML = '<h2>' + esc(L.name) + '</h2>' + secs.map(s => '<details class="pe" open><summary>' + esc(s.n) + '</summary>' + (kind === "fabric" && s.n === "Material" ? fabMat(s) : s.f.map(field).join("") /* html-ok: field() escapes; the rows are LIB's own */ + (kind === "fabric" && s.n === "Physical Property" ? fabDetail() : "")) + '</details>').join("") + meshSec +
     '<div class="note" style="margin-top:6px">' + (kind === "fabric" ? "The colors show in the 2D window (Front and Back Texture Surface). A preset fills in a typical weight and thickness and sets how the cloth stretches and bends in the 3D window: approximate starting points, not measured fabrics."
       : kind === "topstitch" ? "Assign gives the selected topstitch this preset's name and offset." : kind === "zipper" ? "Assign gives the selected zipper this type. Tape width is each side's tape, for the 3D export."
       : kind === "button" || kind === "buttonhole" ? "The Button and Buttonhole tools place this type; Assign gives it to the placed one selected. Its size and shape show in the 2D and 3D windows."
@@ -25873,7 +26184,7 @@ function libProps(pr, kind, it) {
    height from the picture's proportions */
 function fabTexRows(it) {
   const t = it.tex, im = t && (S.images || []).find(x => x.id === t.img);
-  return '<div class="row"><label>Texture</label>' + (im ? '<img alt="" src="' + im.data + '" style="width:28px;height:28px;object-fit:cover;border:1px solid var(--line, #888);margin-right:4px">' : '') +
+  return '<div class="row"><label>Texture</label>' + (im ? '<img alt="" src="' + escAttr(imageURL(im.data)) + '" style="width:28px;height:28px;object-fit:cover;border:1px solid var(--line, #888);margin-right:4px">' : '') +
     '<button type="button" class="btn" id="lt-pick" title="A picture of the fabric, repeated across each pattern along its grainline">' + (t ? 'Replace…' : 'Choose…') + '</button>' +
     (t ? '<button type="button" class="btn" id="lt-del">Remove</button>' : '') + '</div>' +
     (t ? '<div class="row"><label>Texture Width (mm)</label><input type="text" inputmode="decimal" data-num="1" id="lt-w" value="' + +t.w.toFixed(2) + '"></div>' +
@@ -25894,7 +26205,7 @@ function fabTexWire(it) {
     inp.onchange = () => {
       const f = inp.files && inp.files[0]; if (!f) return;
       const rd = new FileReader();
-      rd.onload = () => { const data = String(rd.result), e = new Image(); e.onload = () => fabTexSet(it, f.name, data, e.naturalWidth, e.naturalHeight); e.onerror = () => toast("That picture could not be read"); e.src = data; };
+      rd.onload = () => { const data = String(rd.result), e = new Image(); e.onload = () => fabTexSet(it, f.name, data, e.naturalWidth, e.naturalHeight); e.onerror = () => toast("That picture could not be read"); e.src = imageURL(data); };
       rd.onerror = () => toast("That picture could not be read");
       rd.readAsDataURL(f);
     };
@@ -26038,6 +26349,8 @@ function snap2Job(o) {
   const pd = printDefault().lines, dashOf = (k, d) => (d === "default" ? ((pd[k === "notchSA" || k === "notchIn" || k === "punch" || k === "graphic" ? "notch" : k] || pd.outline).dash) : d);
   const st = { lines: {}, info: {}, fill: !!o.texture };
   for (const [k] of SNAP2_LINES) { const L = o.lines[k]; st.lines[k] = { show: !!L.show, color: L.color, dash: dashOf(k, L.dash) }; }
+  // (Round r37) a kind of line the box has no row for (a graphic's frame, the outline before shrinkage) is left out, where it threw
+  for (const k of Object.keys(pd)) if (!st.lines[k]) st.lines[k] = { ...pd[k], show: false };
   st.lines.dart = { ...st.lines.outline }; st.lines.topstitch = { show: false, color: "#000000", dash: "solid" };
   st.info = { graphic: !!o.graphic && !!o.lines.graphic.show, name: o.info.name, annotation: o.info.annotation, grainline: o.info.grainline, length: o.info.length, unit: !!o.unit,
     measurement: o.info.measurement, buttons: o.info.buttons, size: o.info.name };
@@ -26119,18 +26432,18 @@ function snap2Dialog(at) {
   dlg.innerHTML = '<div class="dt">2D Snapshot</div><div class="db"><div class="cols"><div>' +
     '<div class="df"><label>File Format</label><select data-s="fmt">' + opt(fmts, o.fmt) + '</select></div>' +
     (S.ui && S.ui.unbuilt ? '<div class="df"><label>Preset</label><select disabled><option>1:1</option></select></div>' : '') +      // (Round FIX-4b / A, beta.8 gate G8: a list of one, only with the switch on)
-    '<div class="df"><label>Resolution</label><input type="text" inputmode="decimal" data-num="1" data-s="ppi" value="' + o.ppi + '"><span class="u">ppi</span></div>' +
-    '<div class="df"><label>Scale</label><input type="text" inputmode="decimal" data-num="1" data-pct="1" data-s="scale" value="' + pctText(o.scale) + '"></div>' +
+    '<div class="df"><label>Resolution</label><input type="text" inputmode="decimal" data-num="1" data-s="ppi" value="' + esc(o.ppi) + '"><span class="u">ppi</span></div>' +
+    '<div class="df"><label>Scale</label><input type="text" inputmode="decimal" data-num="1" data-pct="1" data-s="scale" value="' + esc(pctText(o.scale)) + '"></div>' +
     '<div class="df"><label>Rotation</label><select data-s="rot">' + opt([["none", "Do Not Rotate"], ["90", "90\u00b0"], ["180", "180\u00b0"], ["270", "270\u00b0"]], o.rot) + '</select></div>' +
     '<h3>Line Options</h3>' + chk('data-all="lines"', SNAP2_LINES.every(([k]) => o.lines[k].show), "Select All") + '<table>' +
     SNAP2_LINES.map(([k, name]) => '<tr><td>' + chk('data-l="' + k + '"', o.lines[k].show, name) + '</td><td><select data-d="' + k + '">' + opt(SNAP_STYLES, o.lines[k].dash) + '</select></td>' +
-      '<td><input type="color" data-c="' + k + '" value="' + o.lines[k].color + '" title="' + name + ' color"></td></tr>').join("") + '</table></div><div>' +
+      '<td><input type="color" data-c="' + k + '" value="' + safeColor(o.lines[k].color, "#000000") + '" title="' + name + ' color"></td></tr>').join("") + '</table></div><div>' +
     '<h3>Add\u2019l Information</h3>' + chk('data-all="info"', SNAP2_INFO.every(([k]) => k === "taping" || o.info[k]), "Select All") +
     SNAP2_INFO.map(([k, name]) => k === "taping" ? (S.ui && S.ui.unbuilt ? chk('disabled', false, name + " (not built yet)") : "") :
       chk('data-i="' + k + '"', o.info[k], name) + (k === "length" ? '<div style="margin-left:18px">' + chk('data-x="unit"', o.unit, "Show unit", o.info.length ? '' : ' disabled') + '</div>' : '')).join("") +
     '<h3>Show Images</h3>' + chk('data-all="images"', o.texture && o.graphic, "Select All") + chk('data-x="texture"', o.texture, "Pattern Texture") + chk('data-x="graphic"', o.graphic, "Graphic") +
-    '<div class="sum" id="sn-sum"></div></div></div>' +
-    '<div class="da"><button class="btn" id="sn-reset">Reset</button><button class="btn" id="sn-go">Save</button><button class="btn" id="dlg-x">Cancel</button></div></div>';
+    '<div class="sum" id="sn-sum"></div></div></div></div>' +
+    '<div class="da"><button class="btn" id="sn-reset">Reset</button><button class="btn" id="sn-go">Save</button><button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
   dlg.style.left = Math.min(Math.max(6, (at || {}).x || 80), window.innerWidth - r.width - 6) + "px";
@@ -26357,7 +26670,7 @@ function envPixels(id) {
    ENV_HDR_TOP (the half floats the textures hold end at 65504; guess post8/28). In a browser a file over ENV_HDR_MB is the desktop app's
    only (BROWSER_LIMIT's way, deskOnly()): its decoding needs several times its size in memory. */
 const HDR_SCRIPT = "vendor/three-hdr.js", ENV_HDR_W = 2048, ENV_HDR_TOP = 65000, ENV_HDR_MB = 64;
-const envKind = (im) => { const m = /^data:image\/(hdr|exr);/i.exec((im && im.data) || ""); return m ? m[1].toLowerCase() : null; };
+const envKind = (im) => { const m = /^data:image\/(hdr|exr);/i.exec((im && im.data) || ""); return m ? (m[1].toLowerCase() === "hdr" ? "hdr" : "exr") : null; };
 const envTooBig = (bytes) => !noLimits() && bytes > ENV_HDR_MB*1e6 && deskOnly("An environment map over " + ENV_HDR_MB + " MB (this one is " + Math.round(bytes/1e6) + " MB)");
 const envFileKind = (name) => { const m = /\.(hdr|exr)$/i.exec(String(name || "")); return m ? m[1].toLowerCase() : null; };
 function hdrLoad(done) {
@@ -26491,7 +26804,7 @@ function lightFileChoose(kind) {
       });
       rd.readAsDataURL(f); return;
     }
-    rd.onload = () => { const data = String(rd.result), e = new Image(); e.onload = () => { lightEnvSet(l.id, f.name, data, e.naturalWidth, e.naturalHeight); rwinSide(); rwinPreview(true); }; e.onerror = () => toast("That picture could not be read"); e.src = data; };
+    rd.onload = () => { const data = String(rd.result), e = new Image(); e.onload = () => { lightEnvSet(l.id, f.name, data, e.naturalWidth, e.naturalHeight); rwinSide(); rwinPreview(true); }; e.onerror = () => toast("That picture could not be read"); e.src = imageURL(data); };
     rd.readAsDataURL(f);
   };
   inp.click();
@@ -26650,7 +26963,7 @@ function ptSoftAsk() {
   const o = loadRender(), { w, h } = renderSize(o), all = ptSoftSecs(w, h, o.samples), capped = o.maxMin > 0 && all > o.maxMin*60;
   // (Round r32) without the parallel compile the card links it before the page asks (ptLinkAsk()): the page answers, the 3D window, drawn by the same processor, waits
   const first = "Preparing takes about a minute the first time after each start" + (PT_PARALLEL ? "." : ", and the 3D window does not redraw meanwhile.");
-  askModal("Path Traced without a graphics card", "This computer draws 3D with its processor (" + esc(ptCard()) + "). " + first + "<br><br>This picture, " + w + " \u00d7 " + h + " at " + o.samples + " samples, would take " + ptSoftTime(all) + " in all" + (capped ? "; Max. Render Time stops it at " + o.maxMin + " minutes" : "") + ". Fewer pixels or samples take less.",
+  askModal("Path Traced without a graphics card", "This computer draws 3D with its processor (" + esc(ptCard()) + "). " + first + "<br><br>This picture, " + w + " \u00d7 " + h + " at " + esc(o.samples) + " samples, would take " + ptSoftTime(all) + " in all" + (capped ? "; Max. Render Time stops it at " + esc(o.maxMin) + " minutes" : "") + ". Fewer pixels or samples take less.",
     [{ k: "go", n: "Use Path Traced", f: () => { PT_SOFT_YES = true; rwinSet("mode", { value: "quality", dataset: {} }); } }, { k: "no", n: "Stay on Quick", primary: true, esc: true, f: () => rwinSide() }]);
 }
 function ptFailSet(why) { PT_FAIL = { card: ptCard(), why }; PT_AGAIN = false; try { localStorage.setItem(PT_FAIL_KEY, JSON.stringify(PT_FAIL)); } catch (e) {} }
@@ -26681,7 +26994,7 @@ function saveRender(o) {
 }
 function renderSize(o) {
   const r = RENDER_SIZES.find(x => x[0] === o.size);
-  if (!(r && r[2])) return { w: o.w, h: o.h };
+  if (!(r && r[2])) return { w: Number(o.w), h: Number(o.h) };
   return o.orient === "portrait" ? { w: r[3], h: r[2] } : { w: r[2], h: r[3] };
 }
 // the document's lens on the 3D window's one camera
@@ -26793,7 +27106,7 @@ function rwinLater() { if (RWIN.t) return; RWIN.t = setTimeout(() => { RWIN.t = 
 const rwOpt = (list, cur) => list.map(([v, t]) => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + t + '</option>').join("");
 // a row for what is named but not built: greyed, while Show Tools That Are Not Built Yet is on, otherwise nothing
 const rwNb = (label) => (S.ui.unbuilt ? '<div class="df nb"><label>' + label + '</label><span class="u">(not built yet)</span></div>' : '');
-const rwNum = (o, k, label, unit, dis) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + o[k] + '"' + (dis ? ' disabled' : '') + '><span class="u">' + (unit || "") + '</span></div>';
+const rwNum = (o, k, label, unit, dis) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + esc(o[k]) + '"' + (dis ? ' disabled' : '') + '><span class="u">' + (unit || "") + '</span></div>';
 const rwSel = (o, k, label, list) => '<div class="df"><label>' + label + '</label><select data-r="' + k + '">' + rwOpt(list, o[k]) + '</select></div>';
 const rwChk = (o, k, label) => '<label class="lk"><input type="checkbox" data-r="' + k + '"' + (o[k] ? ' checked' : '') + '> ' + label + '</label>';
 /* The render toolbar: this program's own drawings, the reference's names (its tooltips, frames 091–098). Pause is ours (the reference's
@@ -26831,16 +27144,16 @@ function lightPreset(k) {
 }
 function rwinLightsHTML() {
   const L = S.lights || [], cur = L.find(l => l.id === (G3.light || lightPick)) || null, kind = cur && LIGHT_TYPES.find(t => t[0] === cur.type)[1];
-  const num = (k, label, unit) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-l="' + k + '" value="' + (cur[k] != null ? cur[k] : k in LIGHT_ROWS ? LIGHT_ROWS[k] : 0) + '"><span class="u">' + unit + '</span></div>';
+  const num = (k, label, unit) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-l="' + k + '" value="' + esc(cur[k] != null ? cur[k] : k in LIGHT_ROWS ? LIGHT_ROWS[k] : 0) + '"><span class="u">' + unit + '</span></div>';
   return '<div class="df"><label>Preset</label><select data-preset="1">' + rwOpt([["custom", "Custom"], ...LIGHT_PRESETS.map(p => [p[0], p[1]])], lightPresetOf()) + '</select></div>' +
     '<h3>Lights</h3>' +
     '<div class="da">' + LIGHT_TYPES.map(([k, n]) => '<button class="btn" data-add="' + k + '" title="Add ' + (k === "ies" ? "an IES" : "a " + n.toLowerCase()) + ' light">+ ' + n + '</button>').join("") + '</div>' +
-    '<div class="lt-list">' + (L.length ? L.map(l => '<div class="obi' + (cur && l.id === cur.id ? ' on' : '') + '" data-pick="' + l.id + '"><span class="ck" data-pick="' + l.id + '">' + (l.on ? "●" : "○") + '</span><span class="nm" data-pick="' + l.id + '">' + (cur && l.id === cur.id ? "▶ " : "") + esc(l.name) + '</span><span class="sub" data-pick="' + l.id + '">' + LIGHT_TYPES.find(t => t[0] === l.type)[1] + (l.on ? '' : ', off') + ' · ' + l.intensity + '</span></div>').join("") : '<div class="hint" style="padding:4px">No lights: a render is lit as the 3D window is. Add one to light it your own way.</div>') + '</div>' +
+    '<div class="lt-list">' + (L.length ? L.map(l => '<div class="obi' + (cur && l.id === cur.id ? ' on' : '') + '" data-pick="' + esc(l.id) + '"><span class="ck" data-pick="' + esc(l.id) + '">' + (l.on ? "●" : "○") + '</span><span class="nm" data-pick="' + esc(l.id) + '">' + (cur && l.id === cur.id ? "▶ " : "") + esc(l.name) + '</span><span class="sub" data-pick="' + esc(l.id) + '">' + LIGHT_TYPES.find(t => t[0] === l.type)[1] + (l.on ? '' : ', off') + ' · ' + esc(l.intensity) + '</span></div>').join("") : '<div class="hint" style="padding:4px">No lights: a render is lit as the 3D window is. Add one to light it your own way.</div>') + '</div>' +
     (cur ? '<h3>' + kind + ' Light</h3><div class="df"><label>Name</label><input type="text" data-l="name" value="' + esc(cur.name) + '"></div>' +
       '<div class="df"><label>Type</label><select data-l="type">' + rwOpt(LIGHT_TYPES, cur.type) + '</select></div>' +
       '<label class="lk"><input type="checkbox" data-l="on"' + (cur.on ? ' checked' : '') + '> Activate</label>' +
       lightFileRows(cur) +
-      num("intensity", cur.type === "dome" ? "Light Intensity" : "Intensity", "") + (cur.type === "dome" && cur.env ? '' : '<div class="df"><label>Color</label><input type="color" data-l="color" value="' + cur.color + '"></div>') +
+      num("intensity", cur.type === "dome" ? "Light Intensity" : "Intensity", "") + (cur.type === "dome" && cur.env ? '' : '<div class="df"><label>Color</label><input type="color" data-l="color" value="' + safeColor(cur.color, "#ffffff") + '"></div>') +
       (cur.type === "rect" ? num("w", "Width", "mm") + num("h", "Height", "mm") : '') + (cur.type === "point" ? num("radius", "Radius", "mm") : '') +
       (cur.type === "spot" ? num("spread", "Cone Angle", "°") + num("penumbra", "Penumbra Angle", "°") + num("shadowR", "Shadow Radius", "") : '') +
       (cur.type === "dome" ? (cur.env ? num("angle", "Light Angle", "°") + '<label class="lk"><input type="checkbox" data-l="lockCam"' + (cur.lockCam ? ' checked' : '') + '> Lock to Camera</label>' +
@@ -26858,7 +27171,7 @@ function lightFileRows(l) {
   const im = l.env && (S.images || []).find(x => x.id === l.env.img);
   // (batch 0k) a high dynamic range file is named, not drawn: a browser cannot draw it, and its bytes are too many to put into the pane
   const hk = envKind(im);
-  return '<div class="df"><label>Environment Map</label>' + (im && hk ? '<span class="u" title="' + esc(im.name) + '" style="margin-right:4px">' + hk.toUpperCase() + " · " + esc(im.name.length > 22 ? im.name.slice(0, 20) + "…" : im.name) + '</span>' : im ? '<img alt="" src="' + im.data + '" title="' + esc(im.name) + '" style="width:44px;height:22px;object-fit:cover;border:1px solid var(--line, #888);margin-right:4px">' : '<span class="u">None</span>') +
+  return '<div class="df"><label>Environment Map</label>' + (im && hk ? '<span class="u" title="' + esc(im.name) + '" style="margin-right:4px">' + hk.toUpperCase() + " · " + esc(im.name.length > 22 ? im.name.slice(0, 20) + "…" : im.name) + '</span>' : im ? '<img alt="" src="' + escAttr(imageURL(im.data)) + '" title="' + esc(im.name) + '" style="width:44px;height:22px;object-fit:cover;border:1px solid var(--line, #888);margin-right:4px">' : '<span class="u">None</span>') +
     '<button class="btn" data-act="lt-env" title="An equirectangular panorama (2 : 1): PNG, JPEG or WebP, or a high dynamic range .hdr or .exr (light as it was: a sun casts its shadows in Path Traced)">' + (im ? "Replace…" : "Choose…") + '</button>' + (im ? '<button class="btn" data-act="lt-env-del">Remove</button>' : '') + '</div>' +
     lockLine("A .hdr or .exr over " + ENV_HDR_MB + " MB: only in the desktop app.");
 }
@@ -26881,7 +27194,7 @@ function rwinImageHTML(o) {
     '<div class="df"><label>Width</label><input type="text" inputmode="decimal" data-num="1" data-r="w" value="' + w + '"><span class="u">Pixels</span></div>' +
     '<div class="df"><label>Height</label><input type="text" inputmode="decimal" data-num="1" data-r="h" value="' + h + '"><span class="u">Pixels</span></div>' + pxLimitHint() + rwChk(o, "ratio", "Maintain Ratio") +
     '<h3>Background</h3>' +
-    '<div class="df"><label>Color</label><select data-r="bg">' + rwOpt(RENDER_BG.filter(b => b[0] !== "dome" || domeMapLight() || o.bg === "dome"), o.bg) + '</select>' + (o.bg === "color" ? '<input type="color" data-r="bgColor" value="' + o.bgColor + '">' : '') + '</div>' +
+    '<div class="df"><label>Color</label><select data-r="bg">' + rwOpt(RENDER_BG.filter(b => b[0] !== "dome" || domeMapLight() || o.bg === "dome"), o.bg) + '</select>' + (o.bg === "color" ? '<input type="color" data-r="bgColor" value="' + safeColor(o.bgColor, "#ffffff") + '">' : '') + '</div>' +
     rwSel(o, "bgTex", "Texture", [["", "None"], ["vignette", "Vignette"]]) + rwChk(o, "crop", "Crop (Final Render Only)") +
     (mapOn3() && o.mode === "quick" ? '<label class="lk"><input type="checkbox" data-r="map"' + (o.map ? ' checked' : '') + '> The 3D map shown and its legend</label>' : '') +
     '<h3>Save</h3>' + rwSel(o, "nameKind", "File Name", [["project", "Project Name"], ["custom", "Custom Name"]]) +
@@ -27116,7 +27429,7 @@ function rwinWatch() {
 // Interactive Render: on, until Stop. Not while simulating (the maintainer: a box says so)
 function renderRefused() {
   if (!(typeof SIM !== "undefined" && SIM.on)) return false;
-  askModal("Render", "The simulation is running. Stop the simulation before you start a render.", [{ n: "OK", k: "ok", primary: true, esc: true, f: () => {} }]);      // (Round r29c: with no f its OK threw)
+  askModal("Render", "The simulation is running. Stop the simulation before you start a render.", [{ n: "OK", k: "ok", primary: true, esc: true, f: () => {} }], { readonly: true });      // (Round r29c: with no f its OK threw)
   return true;
 }
 function rwinInteractive() {
@@ -27261,7 +27574,7 @@ function rwinPause() {
    answering. Each is kept as its file's bytes (RWIN.seq.files), a GIF's frames as they come. Save writes them all as one .zip (no
    system box for each of 360 pictures), with the GIF and the video in it when asked for. */
 const withCam = (spec, f) => { if (!spec) return f(); const c = view3d.cam, k = { ...c }; Object.assign(c, spec); try { return f(); } finally { Object.assign(c, k); } };
-const ttCount = (o) => (o.ttCount === "custom" ? o.ttN : +o.ttCount);
+const ttCount = (o) => (o.ttCount === "custom" ? Number(o.ttN) : +o.ttCount);
 // the turntable's axis: Auto the garment's middle, Center the world's, Custom typed
 function ttAxis(o) {
   if (o.ttAxis === "center") return { x: 0, z: 0 };
@@ -27335,7 +27648,7 @@ function rwinSeqEnd() {
 function rwinSeqBar() {
   const b = rwEl("rw-seq"); if (!b) return;
   const q = RWIN.seq, n = q && !RWIN.busy ? q.files.length : 0;
-  b.innerHTML = n > 1 ? '<button class="btn" data-act="seq-prev" title="The picture before">◀</button><span>' + (q.shown + 1) + ' of ' + n + '</span><button class="btn" data-act="seq-next" title="The picture after">▶</button>' : "";
+  b.innerHTML = n > 1 ? '<button class="btn" data-act="seq-prev" title="The picture before">◀</button><span>' + esc(q.shown + 1) + ' of ' + n + '</span><button class="btn" data-act="seq-next" title="The picture after">▶</button>' : "";
 }
 function rwinSeqShow(by) {
   const q = RWIN.seq; if (!q || !q.files.length) return;
@@ -27398,9 +27711,9 @@ function rwinModeHTML(o) {
   if (o.mode !== "quality" && ptSoftware()) return '<div class="hint">This computer draws 3D without a graphics card (' + esc(ptCard()) + '), so Final Render uses Quick. Path Traced asks first.</div>';
   if (o.mode !== "quality") return ptFailedHere() ? '<div class="hint">Path Traced did not get ready on this graphics card (' + esc(ptFailMark().why) + '), so Final Render uses Quick. Choosing Path Traced tries again, with up to ' + PT_PREP_AGAIN/60 + ' minutes to get ready.</div>' : "";
   const why = ptSupport();
-  return '<div class="df"><label>Samples</label><input type="text" inputmode="decimal" data-num="1" data-r="samples" value="' + o.samples + '"><span class="u">' + PT_SAMPLES.min + '\u2013' + PT_SAMPLES.max + '</span></div>' +
+  return '<div class="df"><label>Samples</label><input type="text" inputmode="decimal" data-num="1" data-r="samples" value="' + esc(o.samples) + '"><span class="u">' + PT_SAMPLES.min + '\u2013' + PT_SAMPLES.max + '</span></div>' +
     '<div class="df"><label title="Stop once the picture is this clean: the pixels\u2019 relative error, 0 = never">Noise Threshold</label><input type="text" inputmode="decimal" data-num="1" data-r="noise" value="' + o.noise.toFixed(3) + '"><span class="u">0 = off</span></div>' +
-    '<div class="df"><label title="Stop after this long, 0 = never">Max. Render Time</label><input type="text" inputmode="decimal" data-num="1" data-r="maxMin" value="' + o.maxMin + '"><span class="u">min</span></div>' +
+    '<div class="df"><label title="Stop after this long, 0 = never">Max. Render Time</label><input type="text" inputmode="decimal" data-num="1" data-r="maxMin" value="' + esc(o.maxMin) + '"><span class="u">min</span></div>' +
     '<div class="df"><label title="How much a pixel\u2019s brightness is carried over: 1 as it is, more brighter">Burn Value</label><input type="text" inputmode="decimal" data-num="1" data-r="burn" value="' + o.burn.toFixed(2) + '"></div>' +
     '<div class="df"><label>Color Mapping</label><select data-r="tone">' + PT_TONES.map(([k, n]) => '<option value="' + k + '"' + (o.tone === k ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></div>' +
     '<div class="df"><label title="How many times light bounces">Quality: Light</label><select data-r="lightQ">' + rwOpt(RW_LQ.map(q => [q[0], q[1]]), o.lightQ) + '</select></div>' +
@@ -27919,29 +28232,29 @@ function schVector(o, masks, Id, F, W, H, K, w, h, items, lit) {
 // the whole picture as SVG text: the background, then each view (its fill, then its lines in the line colour at their weights)
 function schSvgText(o, w, h, vw, views) {
   const f = (v) => +v.toFixed(2), d = (c, close) => c.map((q, k) => (k ? "L" : "M") + f(q[0]) + " " + f(q[1])).join("") + (close ? "Z" : "");
-  const bg = o.bg === "transparent" ? null : o.bg === "color" ? o.bgColor : "#ffffff";
+  const bg = o.bg === "transparent" ? null : o.bg === "color" ? safeColor(o.bgColor, "#ffffff") : "#ffffff";
   let s = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">\n' +
     '<title>' + esc(renderBase(o)) + ' (schematic)</title>\n' + (bg ? '<rect width="' + w + '" height="' + h + '" fill="' + bg + '"/>\n' : '');
   (views || []).forEach((v, k) => {
     const V = v && v.vec; if (!V) return;
     s += '<g transform="translate(' + k*vw + ' 0)">\n';
-    if (V.pic) s += '<image x="0" y="0" width="' + v.w + '" height="' + v.h + '" xlink:href="' + V.pic + '"/>\n';
-    for (const fl of V.fills) s += '<path fill="' + fl.color + '" fill-rule="evenodd" d="' + fl.loops.map(lp => d(lp, true)).join("") + '"/>\n';
+    if (V.pic) s += '<image x="0" y="0" width="' + esc(v.w) + '" height="' + esc(v.h) + '" xlink:href="' + escAttr(imageURL(V.pic)) + '"/>\n';
+    for (const fl of V.fills) s += '<path fill="' + safeColor(fl.color, "none") + '" fill-rule="evenodd" d="' + fl.loops.map(lp => d(lp, true)).join("") + '"/>\n';
     for (const [key, kind] of [["schSil", "sil"], ["schSeam", "seam"], ["schInt", "int"], ["schStitch", "stitch"]]) {
       if (!(o[key] > 0) || (o.schHide || []).includes(key) || !V.lines[kind].length) continue;
-      s += '<path class="' + kind + '" fill="none" stroke="' + o.schColor + '" stroke-width="' + f(o[key]) + '" stroke-linecap="round" stroke-linejoin="round" d="' + V.lines[kind].map(c => d(c, false)).join("") + '"/>\n';
+      s += '<path class="' + kind + '" fill="none" stroke="' + safeColor(o.schColor, "#000000") + '" stroke-width="' + f(o[key]) + '" stroke-linecap="round" stroke-linejoin="round" d="' + V.lines[kind].map(c => d(c, false)).join("") + '"/>\n';
     }
     s += '</g>\n';
   });
   return s + '</svg>\n';
 }
 function schHTML(o) {
-  const num = (k, label) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + o[k] + '"><span class="u">px</span></div>';
+  const num = (k, label) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + esc(o[k]) + '"><span class="u">px</span></div>';
   return '<div class="df"><label>Views</label><select data-r="schViews">' + rwOpt(SCH_VIEWS, o.schViews) + '</select></div>' +
-    '<div class="df"><label>Garment</label><select data-r="schFill">' + rwOpt(SCH_FILLS, o.schFill) + '</select>' + (o.schFill === "color" ? '<input type="color" data-r="schFillColor" value="' + o.schFillColor + '">' : '') + '</div>' +
+    '<div class="df"><label>Garment</label><select data-r="schFill">' + rwOpt(SCH_FILLS, o.schFill) + '</select>' + (o.schFill === "color" ? '<input type="color" data-r="schFillColor" value="' + safeColor(o.schFillColor, "#ffffff") + '">' : '') + '</div>' +
     '<label class="lk"><input type="checkbox" data-r="schAvatar"' + (o.schAvatar ? ' checked' : '') + '> The avatar shown (flat gray)</label>' +
     SCH_LINES.map(([k, n]) => num(k, n)).join("") +
-    '<div class="df"><label>Line color</label><input type="color" data-r="schColor" value="' + o.schColor + '"></div>' +
+    '<div class="df"><label>Line color</label><input type="color" data-r="schColor" value="' + safeColor(o.schColor, "#000000") + '"></div>' +
     '<div class="hint">Outlines, seams, internal lines and topstitches as lines over a flat fill; no shadows. 0 px leaves a kind out.</div>';
 }
 function schPreview(o, f) {
@@ -27960,7 +28273,7 @@ function schematicShot(o, w, h) {
   const g = out.getContext && out.getContext("2d"), vw = Math.floor(w/views.length);
   RWIN.schLast = [];
   views.forEach((v, k) => { const c = schView(o, vw, h, v, box); if (c && g) g.drawImage(c, k*vw, 0); });
-  if (o.vec) out.svg = schSvgText(o, w, h, vw, RWIN.schLast);      // (POST8 FIX-6 / D) the same picture as an SVG, kept with it for Save
+  if (o.vec) out.svg = schSvgText(o, Number(w), Number(h), vw, RWIN.schLast);      // (POST8 FIX-6 / D) the same picture as an SVG, kept with it for Save
   return out;
 }
 // a pattern's colour in the pattern pass: far apart for each (the background black, the avatar a grey)
@@ -28243,14 +28556,14 @@ function schemPanel() {
   if (!S.ui.schem3 || !G3.schPanel) { el.style.display = "none"; return; }
   el.style.display = "block";
   const o = loadRender(), eye = (k) => { const off = o.schHide.includes(k); return '<button class="eye' + (off ? ' off' : '') + '" data-eye="' + k + '" aria-pressed="' + !off + '" title="' + (off ? "Hidden: show this line" : "Shown: hide this line") + '">' + (off ? "\u2298" : "\u25c9") + '</button>'; };
-  const line = (k, label) => '<div class="sr"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + o[k] + '"><span class="u">Pixels</span>' + eye(k) + '</div>';
+  const line = (k, label) => '<div class="sr"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-r="' + k + '" value="' + esc(o[k]) + '"><span class="u">Pixels</span>' + eye(k) + '</div>';
   el.innerHTML = '<div class="sph">Schematic Render<button data-x="1" title="Close the panel: the look stays; the button turns it off">\u2715</button></div>' +
     '<h4>Line Thickness</h4>' + line("schSil", "Silhouette Line") + line("schSeam", "Seamline") + line("schInt", "Internal Line") +
     '<div class="sr"><label>Topstitch Line</label><input type="text" inputmode="decimal" data-num="1" data-pct="schStitch" value="' + Math.round(o.schStitch*100) + '"><span class="u">%</span>' + eye("schStitch") + '</div>' +
-    '<div class="sr"><label>Line Color</label><input type="color" data-r="schColor" value="' + o.schColor + '"></div>' +
-    '<div class="sr"><label>Garment</label><select data-r="schFill">' + rwOpt(SCH_FILLS.slice(0, o.schFill === "texture" || o.schFill === "color" ? 2 : 4), o.schFill) + '</select>' + (o.schFill === "color" ? '<input type="color" data-r="schFillColor" value="' + o.schFillColor + '">' : '') + '</div>' +
+    '<div class="sr"><label>Line Color</label><input type="color" data-r="schColor" value="' + safeColor(o.schColor, "#000000") + '"></div>' +
+    '<div class="sr"><label>Garment</label><select data-r="schFill">' + rwOpt(SCH_FILLS.slice(0, o.schFill === "texture" || o.schFill === "color" ? 2 : 4), o.schFill) + '</select>' + (o.schFill === "color" ? '<input type="color" data-r="schFillColor" value="' + safeColor(o.schFillColor, "#ffffff") + '">' : '') + '</div>' +
     (S.ui.unbuilt ? '<div class="sr nb"><label>2D Measurements</label><span class="u">(not built yet)</span></div>' : '') +
-    '<div class="sr"><label>Brightness</label><input type="text" inputmode="decimal" data-num="1" data-r="schBright" value="' + o.schBright + '"></div>';
+    '<div class="sr"><label>Brightness</label><input type="text" inputmode="decimal" data-num="1" data-r="schBright" value="' + esc(o.schBright) + '"></div>';
   el.onclick = (e) => {
     const t = e.target, d = (t && t.dataset) || {};
     if (d.x) { G3.schPanel = false; return schemPanel(); }
@@ -28304,7 +28617,7 @@ function rwinDirAct(act) {
 // a render's file: into the File Path's folder when one is set (desktop), else as every export (asked where, or a download)
 function rwinDl(n, data, mime, then) {
   if (!rwDesk() || !RWIN.dir) return dl(n, data, mime, then);
-  DESK.renderFolder.save(n, data).then((f) => { if (!f) { RWIN.dir = null; rwinSide(); return dl(n, data, mime, then); } if (typeof then === "function") then(f.name, f.path); })
+  DESK.renderFolder.save(n, data).then((f) => { if (f && f.canceled) return; if (!f) { RWIN.dir = null; rwinSide(); return dl(n, data, mime, then); } if (typeof then === "function") then(f.name, f.path); })
     .catch((e) => toast("Couldn't save: " + deskErr(e), 6000));
 }
 function rwinSave() {
@@ -28325,7 +28638,7 @@ function rwinSave() {
   dlURL(n, url, rwinSaved(", " + r.w + " \u00d7 " + r.h + " px"));
 }
 // an SVG cut to the rectangle r of its picture (Crop): the same drawing, its size and view box the rectangle's
-const svgCrop = (svg, r) => svg.replace(/^<svg ([^>]*?)width="[^"]*" height="[^"]*" viewBox="[^"]*"/, '<svg $1width="' + r.w + '" height="' + r.h + '" viewBox="' + r.x + " " + r.y + " " + r.w + " " + r.h + '"');
+const svgCrop = (svg, r) => svg.replace(/^<svg ([^>]*?)width="[^"]*" height="[^"]*" viewBox="[^"]*"/, '<svg $1width="' + esc(r.w) + '" height="' + esc(r.h) + '" viewBox="' + esc([r.x, r.y, r.w, r.h].join(" ")) + '"'); /* html-ok: the rest of the file is schSvgText()'s, escaped there */
 function rwinSaveSeq(q, base) {
   const files = q.files.filter(f => f.name), go = (more) => zipPack([...files, ...more], (bytes) => rwinDl(base + "-images.zip", bytes, "application/zip", rwinSaved(", " + files.length + " images, " + q.w + " \u00d7 " + q.h + " px" + more.map(m => ", " + m.name.replace(/^.*[.]/, "")).join(""))));
   const more = q.gif ? [{ name: base + ".gif", data: gifDone(q.gif), raw: true }] : [];
@@ -28498,7 +28811,7 @@ function snapHtml(pics) {
   const f = typeof filePath === "string" && filePath ? filePath.replace(/^.*[\\/]/, "").replace(/\.pdraft$/i, "") : "", title = (f ? f + " \u2013 " : "") + "3D Snapshot";
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
     '<style>body{margin:16px;font:14px Segoe UI,Arial,sans-serif;background:#fff;color:#1c1c1e}h1{font-size:16px;font-weight:600}main{display:flex;flex-wrap:wrap;gap:16px}figure{margin:0}img{max-width:100%;height:auto;border:1px solid #d0d0d4}figcaption{margin-top:4px}</style><\/head>' +
-    '<body><h1>' + esc(title) + '</h1><main>' + pics.map(p => '<figure><img alt="' + esc(p.label || p.name) + '" width="' + p.w + '" height="' + p.h + '" src="' + p.url + '"><figcaption>' + esc(p.label || "") + '</figcaption></figure>').join("") + '</main><\/body><\/html>\n';
+    '<body><h1>' + esc(title) + '</h1><main>' + pics.map(p => '<figure><img alt="' + esc(p.label || p.name) + '" width="' + esc(p.w) + '" height="' + esc(p.h) + '" src="' + escAttr(imageURL(p.url)) + '"><figcaption>' + esc(p.label || "") + '</figcaption></figure>').join("") + '</main><\/body><\/html>\n';
 }
 // where the garment is in 3D, for the views of a snapshot taken without an avatar
 function garmentBox3() {
@@ -28510,7 +28823,7 @@ function snap3Dialog(at) {
   hideMenu(); closeFlyouts(); hideDlg();
   const all = loadSnap(), o = all.d3, opt = (list, cur) => list.map(([v, t]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>').join("");
   const multi = o.mode === "multi", custom = o.preset === "custom", sz = snap3Size(o);
-  const num = (k, label, unit, ro) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-s="' + k + '" value="' + o[k] + '"' + (ro ? ' disabled' : '') + '>' + (unit ? '<span class="u">' + unit + '</span>' : '') + '</div>';
+  const num = (k, label, unit, ro) => '<div class="df"><label>' + label + '</label><input type="text" inputmode="decimal" data-num="1" data-s="' + k + '" value="' + esc(o[k]) + '"' + (ro ? ' disabled' : '') + '>' + (unit ? '<span class="u">' + unit + '</span>' : '') + '</div>';
   const chk = (k, label) => '<label class="lk"><input type="checkbox" data-x="' + k + '"' + (o[k] ? ' checked' : '') + '> ' + label + '</label>';
   const n = Math.max(1, Math.min(10, o.count));
   dlg.className = "snap3 wide";
@@ -28522,17 +28835,17 @@ function snap3Dialog(at) {
     '<div class="df"><label>Preset</label><select data-s="preset">' + opt(SNAP3_PRESETS.map(r => [r[0], r[1]]), o.preset) + '</select></div>' +
     '<div class="df"><label>Orientation</label><select data-s="orient"' + (custom ? ' disabled' : '') + '>' + opt([["portrait", "Portrait"], ["landscape", "Landscape"]], o.orient) + '</select></div>' +
     (custom ? num("w", "Width", { px: "Pixels", mm: "mm", in: "in" }[o.unit]) + num("h", "Height", { px: "Pixels", mm: "mm", in: "in" }[o.unit]) :
-      '<div class="df"><label>Width</label><input type="text" disabled value="' + sz.w + '"><span class="u">Pixels</span></div><div class="df"><label>Height</label><input type="text" disabled value="' + sz.h + '"><span class="u">Pixels</span></div>') +
+      '<div class="df"><label>Width</label><input type="text" disabled value="' + esc(sz.w) + '"><span class="u">Pixels</span></div><div class="df"><label>Height</label><input type="text" disabled value="' + esc(sz.h) + '"><span class="u">Pixels</span></div>') +
     '<div class="df"><label>Unit</label><select data-s="unit"' + (custom ? '' : ' disabled') + '>' + opt([["px", "Pixels"], ["mm", "Millimeters"], ["in", "Inches"]], o.unit) + '</select></div>' +
     num("ppi", "Resolution", "ppi") + pxLimitHint() + '</div><div>' +
     (multi ? '<h3>Layout</h3><div class="df"><label>View Count</label><select data-s="count">' + opt([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => [String(k), String(k)]), String(n)) + '</select></div>' +
       '<div class="df"><label>Layout</label><select data-s="layout">' + opt([["horizontal", "Horizontal"], ["vertical", "Vertical"], ["box", "Box"]], o.layout) + '</select></div>' : '') +
     // (Round CW-1 / D) Colorway: only with two or more colorways; Save HTML File: always
-    (cwOn() ? '<h3>Colorway</h3><div class="df"><label>Colorway</label><select data-cw="1">' + opt([["cur", "Current (" + esc(cwCur().name) + ")"], ["all", "All Colorways"], ...S.colorways.list.map(c => [String(c.id), esc(c.name)])], String(SNAP_CW)) + '</select></div>' : '') +
+    (cwOn() ? '<h3>Colorway</h3><div class="df"><label>Colorway</label><select data-cw="1">' + opt([["cur", "Current (" + esc(cwCur().name) + ")"], ["all", "All Colorways"], ...S.colorways.list.map(c => [esc(c.id), esc(c.name)])], esc(SNAP_CW)) + '</select></div>' : '') +
     '<h3>Options</h3>' + chk("transparent", "Transparent Background") + (multi ? chk("separate", "Save Separate Images") : '') + (mapOn3() ? chk("map", "The 3D Map and Its Legend") : '') +
     chk("html", "Save HTML File (the pictures on a page with their colorways’ names)") +
-    '<div class="sum" id="s3-sum"></div></div></div>' +
-    '<div class="da"><button class="btn" id="s3-reset">Reset</button><button class="btn" id="s3-go">Save</button><button class="btn" id="dlg-x">Cancel</button></div></div>';
+    '<div class="sum" id="s3-sum"></div></div></div></div>' +
+    '<div class="da"><button class="btn" id="s3-reset">Reset</button><button class="btn" id="s3-go">Save</button><button class="btn" id="dlg-x">Cancel</button></div>';
   dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
   dlg.style.left = Math.min(Math.max(6, (at || {}).x || 80), window.innerWidth - r.width - 6) + "px";
@@ -28612,13 +28925,13 @@ function shortcutsDialog() {
   hideMenu(); closeFlyouts(); hideDlg();
   const rows = [], html = [];
   for (const { sec, list } of shortcutRows(false)) {
-    html.push('<tr><td colspan="2" style="color:#e4e4e4;padding:7px 0 2px;font-weight:600">' + sec + '</td></tr>');
-    for (const [k, n] of list) html.push('<tr><td style="font-family:var(--mono);color:#e4e4e4;padding:1px 14px 1px 0;white-space:nowrap;vertical-align:top">' + k + '</td><td style="color:var(--dim)">' + n + '</td></tr>');
+    html.push('<tr><td colspan="2" style="color:#e4e4e4;padding:7px 0 2px;font-weight:600">' + esc(sec) + '</td></tr>');
+    for (const [k, n] of list) html.push('<tr><td style="font-family:var(--mono);color:#e4e4e4;padding:1px 14px 1px 0;white-space:nowrap;vertical-align:top">' + esc(k) + '</td><td style="color:var(--dim)">' + esc(n) + '</td></tr>');
     rows.push(...list);
   }
-  dlg.innerHTML = '<div class="dt">Keyboard Shortcuts</div><div class="db"><div style="max-height:70vh;overflow-y:auto;padding-right:8px"><table style="font-size:11px;border-collapse:collapse">' + html.join("") +
-    '</table></div><div class="da" style="margin-top:8px">' + (keysChanged() ? '<button class="btn" id="keys-def" title="Every command back to its own key">Reset to Default</button><span class="grow"></span>' : '') + '<button class="btn" id="dlg-x">Close</button></div></div>';
-  dlg.className = "wide"; dlg.style.display = "block";
+  dlg.innerHTML = '<div class="dt">Keyboard Shortcuts</div><div class="db"><table style="font-size:11px;border-collapse:collapse">' + html.join("") +
+    '</table></div><div class="da">' + (keysChanged() ? '<button class="btn" id="keys-def" title="Every command back to its own key">Reset to Default</button><span class="grow"></span>' : '') + '<button class="btn" id="dlg-x">Close</button></div>';
+  dlg.className = "wide readonly"; dlg.style.display = "block";
   const r = dlg.getBoundingClientRect();
   dlg.style.left = Math.max(6, (window.innerWidth - r.width)/2) + "px"; dlg.style.top = Math.max(6, (window.innerHeight - r.height)/2) + "px";
   dlg.querySelector("#dlg-x").onclick = hideDlg;
@@ -28673,7 +28986,7 @@ function setSimQuality(q) {
     toast("Simulation Quality: " + (q === "high" ? "High Accuracy, cloth every " + r + " mm, " + simSubsteps() + " steps a frame" + (held ? " (" + BROWSER_LIMIT.res + " mm is a browser's finest: the desktop app goes finer)" : "") : "Normal, cloth every " + r + " mm, " + simSubsteps() + " steps a frame"), 5000);
   };
   if (q === "normal") return go();
-  askModal("High Accuracy", "High Accuracy halves the distance between the cloth's points (" + ((S.cloth && S.cloth.res) || 20) + " mm becomes " + qualityRes((S.cloth && S.cloth.res) || 20) + " mm" +
+  askModal("High Accuracy", "High Accuracy halves the distance between the cloth's points (" + esc((S.cloth && S.cloth.res) || 20) + " mm becomes " + esc(qualityRes((S.cloth && S.cloth.res) || 20)) + " mm" +
     (!noLimits() && qualityRes((S.cloth && S.cloth.res) || 20) < BROWSER_LIMIT.res ? ", held at " + BROWSER_LIMIT.res + " mm in a browser" : "") + ") and doubles the steps per frame. " +
     "The simulation then runs <b>several times slower</b>: up to about eight times, more with many patterns. Normal puts it back.",
     [{ k: "ok", n: "Use High Accuracy", primary: true, f: go }, { k: "cancel", n: "Cancel", esc: true, f: () => {} }]);
@@ -28762,18 +29075,18 @@ function bomData() {
    names). Both are counted from the document as the BOM Editor counts it: millimetres and square millimetres. The XML is the
    BOM's own tables; the tech pack is the garment's patterns (name, quantity, fabric, category, area, outline and seam
    lengths), its seams with both lengths, and the BOM. What a tech pack holds beyond that was not seen: guessed. */
-const xmlEsc = (t) => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const xmlEsc = (t) => esc(t);
 function bomXML() {
   const b = bomData(), r = (v) => (+v).toFixed(1), out = ['<?xml version="1.0" encoding="UTF-8"?>', '<bom unit="mm" area="mm2">', '  <fabrics>'];
   for (const f of b.fabrics) {
     out.push('    <fabric name="' + xmlEsc(f.name) + '" area="' + r(f.area) + '">');
-    for (const p of f.patterns) out.push('      <pattern name="' + xmlEsc(p.name) + '" quantity="' + p.quantity + '" area="' + r(p.area) + '"/>');
+    for (const p of f.patterns) out.push('      <pattern name="' + xmlEsc(p.name) + '" quantity="' + xmlEsc(p.quantity) + '" area="' + r(p.area) + '"/>');
     out.push('    </fabric>');
   }
   out.push('  </fabrics>', '  <trims>');
   for (const z of b.zippers) out.push('    <zipper name="' + xmlEsc(z.name) + '" type="' + xmlEsc(z.type) + '" length="' + r(z.length) + '"/>');
   for (const t of b.stitches) out.push('    <topstitch name="' + xmlEsc(t.name) + '" preset="' + xmlEsc(t.preset || "") + '" length="' + r(t.length) + '"/>');
-  for (const x of b.buttons) out.push('    <' + (x.kind === "Buttonhole" ? "buttonhole" : "button") + ' name="' + xmlEsc(x.name) + '" placed="' + x.placed + '"/>');      // (Round FIX-4b / A: buttonholes too, gate G7)
+  for (const x of b.buttons) out.push('    <' + (x.kind === "Buttonhole" ? "buttonhole" : "button") + ' name="' + xmlEsc(x.name) + '" placed="' + xmlEsc(x.placed) + '"/>');      // (Round FIX-4b / A: buttonholes too, gate G7)
   out.push('  </trims>', '  <total area="' + r(b.total.area) + '" zipper="' + r(b.total.zipper) + '" topstitch="' + r(b.total.topstitch) + '"/>', '</bom>');
   return out.join("\n") + "\n";
 }
@@ -28829,21 +29142,21 @@ function pinfoView(close, again) {
   if (!el) { el = document.createElement("div"); el.id = "pinfo"; if (stage && stage.appendChild) stage.appendChild(el); }
   const rows = pinfoRows(), fabrics = libOf().fabric, sq = (v) => fmt(v/Math.pow(S.unit === "mm" ? 1 : S.unit === "cm" ? 10 : 25.4, 2));
   const opt = (v, cur, n) => '<option value="' + esc(String(v)) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(n) + '</option>';
-  const sel = (r, k, list, cur, dis) => '<select data-pid="' + r.id + '" data-pi="' + k + '"' + (dis ? ' disabled' : '') + '>' + list.map(([v, n]) => opt(v, cur, n)).join("") + '</select>';
-  const txt = (r, k, v, w) => '<input type="text" data-pid="' + r.id + '" data-pi="' + k + '" value="' + esc(v) + '" style="width:' + w + 'px">';
+  const sel = (r, k, list, cur, dis) => '<select data-pid="' + esc(r.id) + '" data-pi="' + k + '"' + (dis ? ' disabled' : '') + '>' + list.map(([v, n]) => opt(v, cur, n)).join("") + '</select>';
+  const txt = (r, k, v, w) => '<input type="text" data-pid="' + esc(r.id) + '" data-pi="' + k + '" value="' + esc(v) + '" style="width:' + w + 'px">';
   const thumb = (id) => { const p = byId(id), b = bboxOf([p]), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) || 1;
     return '<svg width="34" height="34" viewBox="' + [b.x0, b.y0, s, s].map(x => x.toFixed(1)).join(" ") + '"><polygon points="' + flatten(p, 6).map(q => q.x.toFixed(1) + "," + q.y.toFixed(1)).join(" ") + '" fill="#d8d8d8" stroke="#1a1a1a" stroke-width="' + (s/30).toFixed(2) + '"/></svg>'; };
   const nb = S.ui.unbuilt;
   const head = ["Item No.", "Image", "Name", "Type", "Fabric", "Grainline", "Shrinkage", "Mirror", "Cut Amount", "Description", "Stage", "Area (" + S.unit + "²)", "Perimeter (" + S.unit + ")", "Size (" + S.unit + ")"].concat(nb ? ["Version History"] : []);
   el.innerHTML = '<div class="rv-tab"><span>Pattern Information</span><button id="pinfo-x" title="Close">×</button></div>' +
     '<div class="bom-body"><table class="bom-t"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join("") + '</tr></thead><tbody>' +
-    (rows.length ? rows.map(r => '<tr data-row="' + r.id + '"' + (S.sel.includes(r.id) ? ' class="on"' : '') + '>' +
+    (rows.length ? rows.map(r => '<tr data-row="' + esc(r.id) + '"' + (S.sel.includes(r.id) ? ' class="on"' : '') + '>' +
       '<td>' + txt(r, "itemNo", r.itemNo, 70) + '</td><td>' + thumb(r.id) + '</td><td>' + txt(r, "name", r.name, 110) + '</td>' +
       '<td>' + sel(r, "type", [["", "—"], ...PINFO_TYPES.map(x => [x, x])], r.type) + '</td>' +
       '<td>' + sel(r, "fabric", fabrics.map(x => [x.id, x.name]), r.fabric) + '</td>' +
-      '<td>' + r.grain + '°</td><td>' + r.shrink + '</td>' +
+      '<td>' + esc(r.grain) + '°</td><td>' + esc(r.shrink) + '</td>' +
       '<td>' + (r.mirrorFixed ? 'Horizontal (symmetric)' : r.cut >= 2 ? sel(r, "mirror", PINFO_MIRROR, r.mirror) : '—') + '</td>' +
-      '<td><input type="text" inputmode="decimal" data-num="1" min="1" step="1" data-pid="' + r.id + '" data-pi="cut" value="' + r.cut + '" style="width:48px"></td>' +
+      '<td><input type="text" inputmode="decimal" data-num="1" min="1" step="1" data-pid="' + esc(r.id) + '" data-pi="cut" value="' + esc(r.cut) + '" style="width:48px"></td>' +
       '<td>' + txt(r, "desc", r.desc, 150) + '</td>' +
       '<td>' + sel(r, "stage", [["", "—"], ...PINFO_STAGES.map(x => [x, x])], r.stage) + '</td>' +
       '<td>' + sq(r.area) + '</td><td>' + fmt(r.perimeter) + '</td><td>' + fmt(r.w) + ' × ' + fmt(r.h) + '</td>' +
@@ -28871,18 +29184,18 @@ function bomView(close) {
   // only with two or more colorways. BOM_CW: the session's choice
   const cws = !cwOn() ? [] : BOM_CW === "all" ? S.colorways.list : [cwById(+BOM_CW) || cwCur()];
   const fabIt = (f) => libOf().fabric.find(x => x.id === f.id) || libOf().fabric.find(x => x.name === f.name);
-  const colCell = (f, c) => { const it = fabIt(f), r = it ? cwRowsOf(c, "fabric", it) : null; return '<td>' + (r ? '<span class="bom-sw" style="background:' + r.color + '"></span> ' + r.color : '') + '</td>'; };
+  const colCell = (f, c) => { const it = fabIt(f), r = it ? cwRowsOf(c, "fabric", it) : null; return '<td>' + (r ? '<span class="bom-sw" style="background:' + safeColor(r.color) + '"></span> ' + esc(r.color) : '') + '</td>'; };
   el.innerHTML = '<div class="rv-tab"><span>BOM Editor</span><button id="bom-x" title="Close: back to the 2D Pattern Window">\u00d7</button></div>' +
-    '<div class="rv-top"><button class="btn" id="bom-up" title="Count again from the document">Update</button>' + (cwOn() ? '<label>Colorway <select id="bom-cw">' + [["cur", "Current (" + esc(cwCur().name) + ")"], ["all", "All Colorways"], ...S.colorways.list.map(c => [String(c.id), esc(c.name)])].map(([v, n]) => '<option value="' + v + '"' + (String(BOM_CW) === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></label>' : '') +
+    '<div class="rv-top"><button class="btn" id="bom-up" title="Count again from the document">Update</button>' + (cwOn() ? '<label>Colorway <select id="bom-cw">' + [["cur", "Current (" + esc(cwCur().name) + ")"], ["all", "All Colorways"], ...S.colorways.list.map(c => [esc(c.id), esc(c.name)])].map(([v, n]) => '<option value="' + v + '"' + (String(BOM_CW) === v ? ' selected' : '') + '>' + n + '</option>').join("") + '</select></label>' : '') +
     '<span class="rv-note">Counted from the document: fabric by area, trims by count and length. Seam lengths come later.</span></div>' +
     '<div class="bom-body"><h3>Fabrics</h3>' +
     (b.fabrics.length ? table(["Fabric", ...cws.map(c => "Color" + (cws.length > 1 || BOM_CW !== "cur" ? " (" + esc(c.name) + ")" : "")), "Pattern", "Quantity", "Area"], b.fabrics.flatMap(f => [
-      ...f.patterns.map((p, k) => '<tr><td>' + (k ? '' : esc(f.name)) + '</td>' + cws.map(c => (k ? '<td></td>' : colCell(f, c))).join("") + '<td>' + esc(p.name) + '</td><td>' + p.quantity + '</td><td>' + areaText(p.area) + '</td></tr>'),
+      ...f.patterns.map((p, k) => '<tr><td>' + (k ? '' : esc(f.name)) + '</td>' + cws.map(c => (k ? '<td></td>' : colCell(f, c))).join("") + '<td>' + esc(p.name) + '</td><td>' + esc(p.quantity) + '</td><td>' + areaText(p.area) + '</td></tr>'),
       '<tr class="sum"><td colspan="' + (3 + cws.length) + '">' + esc(f.name) + ', in all</td><td>' + areaText(f.area) + '</td></tr>'])) : '<div class="hint">No patterns.</div>') +
     '<h3>Trims</h3>' + table(["Trim", "Name", "Kind", "Length / count"], [
       ...b.zippers.map(z => '<tr><td>Zipper</td><td>' + esc(z.name) + '</td><td>' + esc(z.type) + '</td><td>' + len(z.length) + '</td></tr>'),
       ...b.stitches.map(t => '<tr><td>Topstitch</td><td>' + esc(t.name) + '</td><td>' + esc(t.preset) + '</td><td>' + len(t.length) + '</td></tr>'),
-      ...b.buttons.map(x => '<tr><td>' + (x.kind || "Button") + '</td><td>' + esc(x.name) + '</td><td></td><td>' + x.placed + ' placed</td></tr>'),
+      ...b.buttons.map(x => '<tr><td>' + esc(x.kind || "Button") + '</td><td>' + esc(x.name) + '</td><td></td><td>' + esc(x.placed) + ' placed</td></tr>'),
       ...(b.zippers.length + b.stitches.length + b.buttons.length ? [] : ['<tr><td colspan="4">None</td></tr>'])]) +
     '<div class="hint">' + (b.zippers.length ? "Zippers in all: " + len(b.total.zipper) + ". " : "") + (b.stitches.length ? "Topstitch in all: " + len(b.total.topstitch) + ". " : "") + "Buttons and buttonholes are counted as they are placed on the patterns." + '</div></div>';
   const $ = (id) => el.querySelector ? el.querySelector("#" + id) : null;
@@ -29023,7 +29336,7 @@ function uvedRender() {
   if (!UVED.front) return;
   el.innerHTML = '<div class="rv-tab"><span>UV Editor</span><button id="uv-x" title="Close the UV Editor">×</button></div>' +
     '<div class="rv-top"><button class="btn on" id="uv-move" aria-pressed="true" title="Move UV: click a pattern (Shift adds), drag it, or a box on empty space">Move UV</button>' +
-    '<label>Distance <input type="text" inputmode="decimal" data-num="1" id="uv-dist" value="' + UVED.dist + '" style="width:54px"></label>' +
+    '<label>Distance <input type="text" inputmode="decimal" data-num="1" id="uv-dist" value="' + esc(UVED.dist) + '" style="width:54px"></label>' +
     UV_TOOLS.map(([k, t, tip]) => '<button class="btn" data-uvmv="' + k + '" title="' + (k === "left" ? tip : "Move the selected UVs " + tip + " by the Distance") + '">' + t + '</button>').join("") +
     '<button class="btn" data-uvturn="90" title="Rotate the selected UVs 90° counterclockwise">↺ 90°</button><button class="btn" data-uvturn="-90" title="Rotate the selected UVs 90° clockwise">↻ 90°</button><button class="btn" id="uv-scale" title="Scale the selected UVs about their middle">Scale…</button>' +
     '<button class="btn" id="uv-pack" title="Auto UV Packing: the selected patterns (none: all) packed into the tile, as large as fits">Auto UV Packing…</button>' +
@@ -29467,7 +29780,7 @@ function cwUsed() {
 // a colorway's colours, each once (the COLOR row): the fabrics' fronts and backs, the trims', the threads'
 function cwColors(c, used) {
   const out = [];
-  for (const kind of CW_KINDS) for (const it of used[kind]) { const r = cwRowsOf(c, kind, it); for (const v of [r.color, kind === "fabric" ? r.back : null]) if (v && !out.includes(v)) out.push(v); }
+  for (const kind of CW_KINDS) for (const it of used[kind]) { const r = cwRowsOf(c, kind, it); for (const v of [safeColor(r.color, ""), kind === "fabric" ? safeColor(r.back, "") : null]) if (v && !out.includes(v)) out.push(v); }
   return out;
 }
 /* (spec 2.1-2.7) THE COLORWAY EDITOR (Production ▸ Colorway, O): in the 2D window's place with a tab at the foot, as the Avatar Editor
@@ -29492,9 +29805,9 @@ function cwedRender() {
   if (!CWED.front) return;
   const cw = S.colorways, list = cwOn() ? cw.list : [{ id: 0, name: "Colorway A", mat: {} }], cur = cwOn() ? cw.cur : 0, used = cwUsed();
   for (const id of [...CWED.pics.keys()]) if (!list.some(c => c.id === id)) CWED.pics.delete(id);
-  const sw = (c, kind, it) => { const r = cwRowsOf(c.id ? c : null, kind, it), lk = cwOn() && !cw.own.includes(cwKey(kind, it)); return '<button type="button" class="cw-sw' + (lk ? ' lk' : '') + '" data-cw="' + c.id + '" data-k="' + kind + ':' + it.id + '" title="' + esc(it.name) + (kind === "fabric" ? " (front, back)" : "") + (lk ? ": one look in every colorway (right-click: Unlink All Colorways)" : cwOn() ? ": this colorway’s own" : "") + '"><span style="background:' + r.color + '"></span>' + (kind === "fabric" ? '<span style="background:' + r.back + '"></span>' : '') + (lk ? '<i aria-hidden="true">∞</i>' : '') + '</button>'; };
-  const head = '<th></th>' + list.map(c => '<th class="cw-h' + (c.id === cur ? ' cur' : '') + '" data-cw="' + c.id + '"' + (c.id === cur ? ' aria-current="true"' : '') + '><span class="cw-n">' + esc(c.name) + '</span>' + (c.id === cur ? '<span class="cw-cur">current</span>' : '') + '</th>').join("");
-  const pics = '<tr><th></th>' + list.map(c => '<td class="cw-p' + (c.id === cur ? ' cur' : '') + '" data-cw="' + c.id + '">' + (CWED.pics.has(c.id) ? '<img alt="' + esc(c.name) + '" src="' + CWED.pics.get(c.id) + '">' : '') + '</td>').join("") + '</tr>';
+  const sw = (c, kind, it) => { const r = cwRowsOf(c.id ? c : null, kind, it), lk = cwOn() && !cw.own.includes(cwKey(kind, it)); return '<button type="button" class="cw-sw' + (lk ? ' lk' : '') + '" data-cw="' + esc(c.id) + '" data-k="' + esc(kind + ':' + it.id) + '" title="' + esc(it.name) + (kind === "fabric" ? " (front, back)" : "") + (lk ? ": one look in every colorway (right-click: Unlink All Colorways)" : cwOn() ? ": this colorway’s own" : "") + '"><span style="background:' + safeColor(r.color) + '"></span>' + (kind === "fabric" ? '<span style="background:' + safeColor(r.back) + '"></span>' : '') + (lk ? '<i aria-hidden="true">∞</i>' : '') + '</button>'; };
+  const head = '<th></th>' + list.map(c => '<th class="cw-h' + (c.id === cur ? ' cur' : '') + '" data-cw="' + esc(c.id) + '"' + (c.id === cur ? ' aria-current="true"' : '') + '><span class="cw-n">' + esc(c.name) + '</span>' + (c.id === cur ? '<span class="cw-cur">current</span>' : '') + '</th>').join("");
+  const pics = '<tr><th></th>' + list.map(c => '<td class="cw-p' + (c.id === cur ? ' cur' : '') + '" data-cw="' + esc(c.id) + '">' + (CWED.pics.has(c.id) ? '<img alt="' + esc(c.name) + '" src="' + escAttr(imageURL(CWED.pics.get(c.id))) + '">' : '') + '</td>').join("") + '</tr>';
   const rows = [['COLOR', (c) => cwColors(c.id ? c : null, used).slice(0, 16).map(v => '<span class="cw-dot" title="' + v + '" style="background:' + v + '"></span>').join("")],
     ...CW_KINDS.filter(k => used[k].length).map(k => [CW_LABEL[k], (c) => used[k].map(it => sw(c, k, it)).join("")])];
   // (Round CW-1 / C) View Mode: the names and pictures only; the pictures' size (CWED.size, 100 to 300 px wide); an item linked in every
@@ -29505,7 +29818,7 @@ function cwedRender() {
     '<span class="rv-note">' + (cwOn() ? "A click on a column makes it current. Colors, textures and finishes are each colorway’s own; the patterns, sewing and simulation are shared." : "One colorway: the garment as it is. + adds a copy to change its colors.") + '</span>' +
     '<button class="btn" id="cw-add" title="Add a colorway: a copy of the current one">+ Add</button><button class="btn" id="cw-addc" title="Add as Custom Settings: choose which items are the new colorway’s own (Materials) and which stay one look for all (Link)">+ with Settings…</button></div>' +
     '<div class="cw-body" style="--cwpw:' + pw + 'px"><table class="cw-t' + (view ? ' view' : '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + pics +
-    (view ? '' : rows.map(([lab, f]) => '<tr><th class="cw-l">' + lab + '</th>' + list.map(c => '<td class="' + (c.id === cur ? 'cur' : '') + '" data-cw="' + c.id + '">' + f(c) + '</td>').join("") + '</tr>').join("")) +
+    (view ? '' : rows.map(([lab, f]) => '<tr><th class="cw-l">' + lab + '</th>' + list.map(c => '<td class="' + (c.id === cur ? 'cur' : '') + '" data-cw="' + esc(c.id) + '">' + f(c) /* html-ok: the rows' own cells: sw() and cwColors(), escaped there */ + '</td>').join("") + '</tr>').join("")) +
     '</tbody></table>' + (used.fabric.length ? '' : '<div class="hint">No patterns yet: a colorway shows the fabrics, buttons and topstitches the garment uses.</div>') + '</div>' +
     '<div class="cw-foot"><label>Size <input type="range" id="cw-size" min="100" max="300" step="10" value="' + pw + '"></label><span class="cw-modes" role="group" aria-label="View Mode"><button type="button" data-cwmode="edit"' + (view ? '' : ' class="on" aria-pressed="true"') + '>Edit</button><button type="button" data-cwmode="view"' + (view ? ' class="on" aria-pressed="true"' : '') + '>View</button></span></div>';
   const $ = (s) => (el.querySelector ? el.querySelector(s) : null), all = (s) => (el.querySelectorAll ? el.querySelectorAll(s) : []);
@@ -29578,7 +29891,7 @@ function cwEachLooks(ids, fn) {
    stay laid on through it). Only with two or more colorways. attr: the select's data attribute its pane listens to. */
 function cwRow(attr, label, cls) {
   if (!cwOn()) return "";
-  return '<div class="' + (cls || "df") + '"><label>' + (label || "Colorway") + '</label><select data-' + attr + '="1" title="The colorway shown (made current)">' + S.colorways.list.map(c => '<option value="' + c.id + '"' + (c.id === S.colorways.cur ? ' selected' : '') + '>' + esc(c.name) + (c.id === S.colorways.cur ? " (current)" : "") + '</option>').join("") + '</select></div>';
+  return '<div class="' + (cls || "df") + '"><label>' + (label || "Colorway") + '</label><select data-' + attr + '="1" title="The colorway shown (made current)">' + S.colorways.list.map(c => '<option value="' + esc(c.id) + '"' + (c.id === S.colorways.cur ? ' selected' : '') + '>' + esc(c.name) + (c.id === S.colorways.cur ? " (current)" : "") + '</option>').join("") + '</select></div>';
 }
 // the kind of an own item, by finding it in the library
 function cwKeyKind(it) { for (const k of CW_KINDS) if ((libOf()[k] || []).includes(it)) return k; return null; }
@@ -29663,7 +29976,7 @@ function cwCustomAdd() {
   const L = libOf(), items = CW_KINDS.flatMap(kind => (L[kind] || []).map(it => ({ kind, it, key: cwKey(kind, it) })));
   if (!items.length) return;
   const own = new Set(cwOn() ? S.colorways.own : items.map(x => x.key));
-  numDialog("Add as Custom Settings", items.map((x, i) => ({ k: "i" + i, label: CW_LABEL[x.kind] + ": " + esc(x.it.name), options: [["m", "Materials"], ["l", "Link"]], val: own.has(x.key) ? "m" : "l" })),
+  numDialog("Add as Custom Settings", items.map((x, i) => ({ k: "i" + i, label: CW_LABEL[x.kind] + ": " + x.it.name, options: [["m", "Materials"], ["l", "Link"]], val: own.has(x.key) ? "m" : "l" })),
     { x: window.innerWidth/2 - 170, y: 100 }, (v) => cwAddCustom(items.filter((x, i) => v["i" + i] === "m").map(x => x.key)),
     { hint: "Materials: the item's color, texture and finish are the new colorway's own (a copy of the current ones). Link: one look for every colorway. The patterns, sewing and simulation are the same in all." });
 }
@@ -30732,7 +31045,7 @@ const HOUSE_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 1
 function vcubeMount() {
   const cb = document.getElementById("cam3d");
   if (!cb || document.getElementById("vcube")) return;
-  cb.innerHTML = '<canvas id="vcube" width="' + VCUBE_PX + '" height="' + VCUBE_PX + '" title="Click a face, an edge or a corner of the cube to look from there; drag it to turn the view (keys with the pointer over the 3D window: ' + CAM_VIEWS.map(([k, n]) => n + " " + keyOf("view:" + k)).join(", ") + ')"></canvas><button id="vhome" title="Home (start view)" aria-label="Home (start view)">' + HOUSE_SVG + '</button>';
+  cb.innerHTML = '<canvas id="vcube" width="' + VCUBE_PX + '" height="' + VCUBE_PX + '" title="Click a face, an edge or a corner of the cube to look from there; drag it to turn the view (keys with the pointer over the 3D window: ' + CAM_VIEWS.map(([k, n]) => n + " " + esc(keyOf("view:" + k))).join(", ") + ')"></canvas><button id="vhome" title="Home (start view)" aria-label="Home (start view)">' + HOUSE_SVG + '</button>';
   const cv = document.getElementById("vcube"), home = document.getElementById("vhome");
   if (home) { home.onclick = vcubeHome; home.onpointerenter = () => vcubeNear(true); home.onpointerleave = (e) => { if (!(e && e.relatedTarget === document.getElementById("vcube"))) vcubeNear(false); }; home.onfocus = () => vcubeNear(true); }
   if (!cv || !cv.addEventListener) return;
@@ -30833,14 +31146,17 @@ function loadAvatarSet() { try { const o = JSON.parse(localStorage.getItem(AVATA
 function saveAvatarSet() { try { localStorage.setItem(AVATAR_KEY, JSON.stringify(S.avOwn ? { ...S.avSet, ...S.avOwn } : S.avSet)); localStorage.setItem(POSES_KEY, JSON.stringify(S.poses)); } catch (e) {} }
 function loadPoses() { try { return normPoses(JSON.parse(localStorage.getItem(POSES_KEY) || "[]")); } catch (e) { return []; } }
 
+// (Round r37) a model brings what it needs inside itself: a reference to anywhere else is not fetched
+const modelURL = (u) => (/^(blob:|data:)/i.test(String(u)) ? u : "data:,");
 // a file's bytes as a scene: done(error, root). FBX (binary or text) or GLB / glTF.
 function avatarParse(buf, name, done) {
   if (typeof THREE === "undefined" || typeof THREE_LOADERS === "undefined") return done(new Error("vendor/three.min.js and vendor/three-loaders.js must be next to the page"));
   try {
+    const own = typeof THREE.LoadingManager === "function" ? new THREE.LoadingManager().setURLModifier(modelURL) : undefined;
     const head = String.fromCharCode.apply(null, new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
     if (/\.(glb|gltf)$/i.test(name) || head === "glTF")
-      return new THREE_LOADERS.GLTFLoader().parse(buf, "", (g) => { const root = g.scene; root.animations = g.animations || []; done(null, root); }, (e) => done(e instanceof Error ? e : new Error(String((e && e.message) || e))));
-    done(null, new THREE_LOADERS.FBXLoader().parse(buf, ""));
+      return new THREE_LOADERS.GLTFLoader(own).parse(buf, "", (g) => { const root = g.scene; root.animations = g.animations || []; done(null, root); }, (e) => done(e instanceof Error ? e : new Error(String((e && e.message) || e))));
+    done(null, new THREE_LOADERS.FBXLoader(own).parse(buf, ""));
   } catch (e) { done(e); }
 }
 // every vertex of the avatar as it stands (posed, scaled), mesh by mesh: f(mesh, index, vector)
@@ -31215,7 +31531,7 @@ function setJoints3(on) { S.ui.joints3 = !!on; if (!on && typeof G3 !== "undefin
    joint among many easier to pick). The selected joint (G3.joint) and every bone below it are drawn as thick tubes in light yellow,
    their dots larger and dark-rimmed, the joint itself largest: told by thickness and size as well as by colour. */
 const JOINT_TUBE = 4.5;
-const jointSize = () => (Number.isFinite(S.ui.jointSize) ? S.ui.jointSize : 8);
+const jointSize = () => (Number.isFinite(S.ui.jointSize) ? Number(S.ui.jointSize) : 8);
 const jointBones = (av) => [...new Set(av.bones.values())];
 // a joint and every bone below it
 function jointChain(av, name) {
@@ -31507,7 +31823,7 @@ function jointProps() {
   return '<div class="sec"><h3>Avatar Joint</h3></div>' +
     '<details class="pe" open><summary>Information</summary><div class="row"><label>Name</label><span class="w">' + esc(b.name) + '</span></div>' + (part ? '<div class="row"><label>Body part</label><span class="w">' + esc(part) + '</span></div>' : '') + '</details>' +
     '<details class="pe"><summary>Matrix</summary>' +
-    ["X", "Y", "Z"].map((a, k) => '<div class="row"><label for="jm-' + k + '" title="The turn by hand about the joint’s own ' + a + ' axis, in degrees">Turn ' + a + ' (°)</label><input type="text" inputmode="decimal" data-num="1" id="jm-' + k + '" value="' + deg[k] + '"></div>').join("") +
+    ["X", "Y", "Z"].map((a, k) => '<div class="row"><label for="jm-' + k + '" title="The turn by hand about the joint’s own ' + a + ' axis, in degrees">Turn ' + a + ' (°)</label><input type="text" inputmode="decimal" data-num="1" id="jm-' + k + '" value="' + esc(deg[k]) + '"></div>').join("") +
     ["X", "Y", "Z"].map((a, k) => '<div class="row"><label>Position ' + a + ' (mm)</label><span class="w">' + p.getComponent(k).toFixed(1) + '</span></div>').join("") +
     '</details>';
 }
@@ -32251,7 +32567,7 @@ function avEditorRender() {
   const ed = S.aved.front === "ed";
   el.style.display = ed ? "flex" : "none";
   if (!ed) return;
-  const tab = S.aved.tab, body = S.av ? (AVED_BODY[tab] || (() => '<div class="hint">Not built yet.</div>'))() : '<div class="hint">There is no avatar. <button class="btn" id="ae-load">Load Avatar…</button></div>';
+  const tab = S.aved.tab, body = S.av ? (AVED_BODY[tab] || (() => '<div class="hint">Not built yet.</div>'))() /* html-ok: the editor's own bodies, each traced where it is built */ : '<div class="hint">There is no avatar. <button class="btn" id="ae-load">Load Avatar…</button></div>';
   el.innerHTML = '<div class="ae-title"><span>Avatar Editor</span><button id="ae-x" title="Close the Avatar Editor">×</button></div>' +
     '<div class="ae-tabs">' + AVED_TABS.map(([k, n]) => '<button data-t="' + k + '"' + (k === tab ? ' class="on" aria-pressed="true"' : '') + '>' + n + '</button>').join("") + '</div>' +
     '<div class="ae-body" data-tab="' + tab + '">' + body + '</div>';
@@ -32330,9 +32646,9 @@ AVED_BODY.arrange = () => {
     '<div class="ae-props' + (pt ? '' : ' off') + '">' +
     '<div class="ae-row"><label>Name</label><input type="text" class="wide" data-ptp="name" value="' + (pt ? esc(pt.name) : "") + '"' + dis(pt) + '></div>' +
     '<div class="ae-row"><label>Arrangement BV</label><select data-ptp="bv"' + dis(pt) + '>' + opt([...set.bvs.map(b => [b.id, b.name]), ["", "not assigned"]], pt ? (set.bvs.some(b => b.id === pt.bv) ? pt.bv : "") : null) + '</select></div>' +
-    '<div class="ae-row"><label>X</label>' + num("x", pt ? pt.x : 0, 0, 100, !!pt) + '</div>' +
-    '<div class="ae-row"><label>Y</label>' + num("y", pt ? pt.y : 0, -50, 150, !!pt) + '</div>' +
-    '<div class="ae-row"><label>Offset</label>' + num("off", pt ? pt.off : 0, 0, 100, !!pt) + '</div>' +
+    '<div class="ae-row"><label>X</label>' + num("x", pt ? Number(pt.x) : 0, 0, 100, !!pt) + '</div>' +
+    '<div class="ae-row"><label>Y</label>' + num("y", pt ? Number(pt.y) : 0, -50, 150, !!pt) + '</div>' +
+    '<div class="ae-row"><label>Offset</label>' + num("off", pt ? Number(pt.off) : 0, 0, 100, !!pt) + '</div>' +
     '<div class="ae-row"><label>Wrap Direction</label><select data-ptp="wrap"' + dis(pt) + '>' + opt(ARR_WRAP, pt && pt.wrap) + '</select></div></div></div></div>' +
     '<div class="hint">X goes round the volume from its front (0) by its outer side (25) and back (50) to its inner side (75); Y along it from Joint Name 0 (0) to Joint Name 1 (100); Offset 50 puts a pattern 25 mm clear of the body.</div>';
 };
@@ -32445,9 +32761,9 @@ const ikComplete = (M) => IK_REQ.filter(k => !M[k]).length === 0;
 const IK_DOTS = { head: [60, 14], waist: [60, 62], hips: [60, 80], shoulder_l: [80, 36], elbow_l: [98, 36], wrist_l: [114, 36], shoulder_r: [40, 36], elbow_r: [22, 36], wrist_r: [6, 36], hip_l: [68, 86], knee_l: [70, 112], ankle_l: [71, 138], hip_r: [52, 86], knee_r: [50, 112], ankle_r: [49, 138] };
 AVED_BODY.ik = () => {
   const av = S.av, M = ikMapOf(av), done = ikComplete(M), missing = IK_REQ.filter(k => !M[k]).length, bones = jointBones(av).map(b => b.name), armed = G3.ikSlot, tp = S.avedit.ik && S.avedit.ik.tpose;
-  const sel = (k) => '<select data-slot="' + k + '"><option value="">\u2014</option>' + bones.map(n => '<option value="' + esc(n) + '"' + (M[k] === n ? " selected" : "") + '>' + esc(n) + '</option>').join("") + '</select>';
-  const row = (k, label) => '<div class="ae-row ik' + (armed === k ? ' armed' : '') + '"><button class="ae-slot" data-arm="' + k + '" title="Pick, then click a joint on the avatar">' + (M[k] ? '\u2713 ' : '\u25cb ') + esc(label || ikLabel(k)) + '</button>' + sel(k) + '</div>';
-  const dot = ([k, [x, y]]) => '<circle cx="' + x + '" cy="' + y + '" r="' + (armed === k ? 5 : 3.6) + '" class="' + (M[k] ? "on" : "off") + (armed === k ? " armed" : "") + '"><title>' + ikLabel(k) + (M[k] ? ": " + esc(M[k]) : ": not mapped") + '</title></circle>';
+  const sel = (k) => '<select data-slot="' + esc(k) + '"><option value="">\u2014</option>' + bones.map(n => '<option value="' + esc(n) + '"' + (M[k] === n ? " selected" : "") + '>' + esc(n) + '</option>').join("") + '</select>';
+  const row = (k, label) => '<div class="ae-row ik' + (armed === k ? ' armed' : '') + '"><button class="ae-slot" data-arm="' + esc(k) + '" title="Pick, then click a joint on the avatar">' + (M[k] ? '\u2713 ' : '\u25cb ') + esc(label || ikLabel(k)) + '</button>' + sel(k) + '</div>';
+  const dot = ([k, [x, y]]) => '<circle cx="' + esc(x) + '" cy="' + esc(y) + '" r="' + (armed === k ? 5 : 3.6) + '" class="' + (M[k] ? "on" : "off") + (armed === k ? " armed" : "") + '"><title>' + esc(ikLabel(k)) + (M[k] ? ": " + esc(M[k]) : ": not mapped") + '</title></circle>';
   const open = G3.ikOpen || {};
   return '<div class="ae-sec"><b>IK Joint</b><span class="ae-icons"><button data-a="info" title="What this tab is for">\u2139\ufe0e</button><button data-a="reset" title="Back to the mapping worked out from the bones\u2019 names">\u21ba</button><button data-a="open" title="Open a mapping (.json)">\u{1F4C2}\ufe0e</button><button data-a="save" title="Save the mapping (.json)">\u{1F4BE}\ufe0e</button></span></div>' +
     '<div class="ae-ikbtns"><button class="btn" data-a="auto">+ Auto Mapping</button><button class="btn" data-a="tpose" title="Keep the pose the avatar has now as its T-pose">+ Set T-Pose</button><button class="btn" data-a="rpose"' + (tp ? '' : ' disabled') + ' title="Put the avatar back in the T-pose that was set">\u21bb Reset Pose</button>' +
@@ -32546,8 +32862,8 @@ function suitShow() {
 }
 AVED_BODY.suit = () => {
   const list = (S.avedit && S.avedit.suit) || [], has = (k) => list.some(x => x.key === k), armed = G3.suitLine;
-  const row = ([k, n, part, sided]) => '<div class="ae-suit"><button class="ae-slot' + (armed === k ? ' armed' : '') + '" data-line="' + k + '"' + (armed === k ? ' aria-pressed="true"' : '') + '>' + (has(k) ? '\u2713 ' : '\u25cb ') + n + (sided ? ' (R)' : '') + '</button>' +
-    (sided ? '<span class="ae-mir" title="Made from the right side, mirrored">' + (has(k) ? '\u2713 ' : '\u25cb ') + n + ' (L)</span>' : '<span></span>') + '</div>';
+  const row = ([k, n, part, sided]) => '<div class="ae-suit"><button class="ae-slot' + (armed === k ? ' armed' : '') + '" data-line="' + esc(k) + '"' + (armed === k ? ' aria-pressed="true"' : '') + '>' + (has(k) ? '\u2713 ' : '\u25cb ') + esc(n) + (sided ? ' (R)' : '') + '</button>' +
+    (sided ? '<span class="ae-mir" title="Made from the right side, mirrored">' + (has(k) ? '\u2713 ' : '\u25cb ') + esc(n) + ' (L)</span>' : '<span></span>') + '</div>';
   const fig = { midNeck: 18, neckBase: 24, waist: 62, armhole: 34, elbow: 46, wrist: 58, thigh: 92, knee: 112, ankle: 138 };
   return '<div class="ae-sec"><span>\u2139\ufe0e Draw lines on the avatar where they are listed below: pick one, then click three places round the body there.</span></div>' +
     '<div class="ae-icons"><button data-a="show" aria-pressed="' + !!S.ui.suit3 + '" class="' + (S.ui.suit3 ? "on" : "") + '" title="Show the lines on the avatar also when this tab is closed (Show Avatar Fitting Suit)">\u{1F441}\ufe0e</button><button data-a="del"' + (armed && has(armed) ? '' : ' disabled') + ' title="Delete the picked line">\u{1F5D1}\ufe0e</button><button data-a="reset"' + (list.length ? '' : ' disabled') + ' title="Delete every line">\u21ba</button><button data-a="save"' + (list.length ? '' : ' disabled') + ' title="Save the lines (.json)">\u{1F4BE}\ufe0e</button></div>' +
@@ -32585,7 +32901,7 @@ AVED_BODY.blend = () => {
   const av = S.av, groups = blendTargets(av), B = (S.avedit && S.avedit.blend) || {}, fav = S.ui.blendFav || [], only = !!G3.blendFavOnly, bsel = G3.blendSel || [], selOnly = !!G3.blendSelOnly;
   return '<div class="ae-sec"><b>Deformable Parameters</b><span class="ae-icons"><button data-a="reset"' + (Object.keys(B).length ? '' : ' disabled') + ' title="Reset: every weight back to 0">\u21ba</button>' +
     '<button data-a="selonly" aria-pressed="' + selOnly + '" class="' + (selOnly ? "on" : "") + '" title="Show Selected Only">\u2b1a</button>' + '<button data-a="fav" aria-pressed="' + only + '" class="' + (only ? "on" : "") + '" title="Show Favorites Only">\u2605</button></span></div>' +
-    (groups.length ? groups.map(g => '<div class="ae-box"><h4>' + esc(g.name) + '</h4>' + g.keys.filter(k => (!only || fav.includes(g.name + "/" + k)) && (!selOnly || bsel.includes(g.name + "/" + k))).map(k => { const v = (B[g.name] || {})[k] || 0, f = fav.includes(g.name + "/" + k), sl = bsel.includes(g.name + "/" + k);
+    (groups.length ? groups.map(g => '<div class="ae-box"><h4>' + esc(g.name) + '</h4>' + g.keys.filter(k => (!only || fav.includes(g.name + "/" + k)) && (!selOnly || bsel.includes(g.name + "/" + k))).map(k => { const v = Number((B[g.name] || {})[k]) || 0, f = fav.includes(g.name + "/" + k), sl = bsel.includes(g.name + "/" + k);
       return '<div class="ae-row"><button class="ae-star' + (f ? ' on' : '') + '" data-star="' + esc(g.name + "/" + k) + '" aria-pressed="' + f + '" title="Favourite">' + (f ? '\u2605' : '\u2606') + '</button><label data-bsel="' + esc(g.name + "/" + k) + '" aria-selected="' + sl + '" class="' + (sl ? "sel" : "") + '" title="Click to select (Ctrl or Shift: one more)">' + (sl ? "\u25b8 " : "") + esc(k) + '</label><input type="range" min="0" max="100" step="1" value="' + v + '" data-bm="' + esc(g.name) + '" data-bk="' + esc(k) + '"><input type="text" inputmode="decimal" data-num="1" data-bt="' + esc(g.name) + '" data-bk="' + esc(k) + '" value="' + v + '"></div>'; }).join("") + '</div>').join("")
       : '<div class="hint">' + esc(av.name) + ' has no blend shapes. An avatar file of one\u2019s own that has morph targets (.glb, .gltf, .fbx) shows them here, each as a weight from 0 to 100.</div>');
 };
@@ -32649,16 +32965,16 @@ function sizeFiles() { try { const l = JSON.parse(localStorage.getItem(SIZE_FILE
 AVED_BODY.size = () => {
   const av = S.av, z = (S.avedit && S.avedit.size) || {}, t = z.t || {}, sh = { ...SIZE_SHAPE, ...(z.shape || {}) }, u = avUnit()[0];
   if (!av.roles.pelvis || !av.roles.neck) return '<div class="hint">' + esc(av.name) + '’s bones are not known by name, so its body can’t be measured or sized.</div>';
-  const now = sizeNowOf(av), wk = S.ui.avW === "weight" ? "weight" : "chest", hk = ["hps", "inseam"].includes(S.ui.avH) ? S.ui.avH : "total";
+  const now = sizeNowOf(av), wk = S.ui.avW === "weight" ? "weight" : "chest", hk = ["hps", "inseam"].find(x => x === S.ui.avH) || "total";
   // a field: the target if there is one, else what the avatar measures; beside a target it does not meet, what it measures
   const fld = (k) => {
     const shown = sizeShown(av, k), tv = t[k] ? t[k]*(k === "weight" ? Math.pow(av.scale, 3) : av.scale) : null, off = tv !== null && Math.abs(shown - tv) >= (k === "weight" ? 0.3 : 1);
     return '<input type="text" inputmode="decimal" data-num="1" data-k="' + k + '" value="' + sizeFmt(k, tv !== null ? tv : shown) + '"' + (tv !== null ? ' class="set"' : '') + ' title="' + SIZE_NAMES[k] + (tv !== null ? ": set" : ": as the avatar measures") + '">' +
       (off ? '<span class="ae-got" title="What the reshaped avatar measures">≈ ' + sizeFmt(k, shown) + '</span>' : '');
   };
-  const row = (k) => '<div class="ae-row"><label>' + SIZE_NAMES[k] + '</label>' + fld(k) + '</div>';
+  const row = (k) => '<div class="ae-row"><label>' + SIZE_NAMES[k] + '</label>' + fld(k) + '</div>'; /* html-ok: k is one of the size keys written below */
   const link = (k, on) => '<button class="ae-link' + (on ? ' on' : '') + '" data-link="' + k + '" aria-pressed="' + on + '" title="' + (on ? "Linked: the measurements below follow it in proportion (click to unlink)" : "Unlinked: the measurements below stay as they are (click to link)") + '">' + sizeLinkIcon(on) + '</button>';
-  const slider = (k, lo, hi, val, step, pct) => '<input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" value="' + val + '" data-r="' + k + '">' +
+  const slider = (k, lo, hi, val, step, pct) => '<input type="range" min="' + lo + '" max="' + hi + '" step="' + step + '" value="' + esc(val) + '" data-r="' + k + '">' +
     (pct ? '<input type="text" inputmode="decimal" data-num="1" data-pct="1" data-s="' + k + '" value="' + Math.round(val) + '%">' : fld(k));
   const preset = z.preset || (z.t || z.shape ? "custom" : "default"), files = sizeFiles();
   const male = av.preset === "marty" || !av.preset;
@@ -32913,7 +33229,7 @@ function presetScript(src, file) {
   return new Promise((res, rej) => {
     const box = () => window.PDRAFT_AVATARS || (window.PDRAFT_AVATARS = {}), take = () => { const b64 = box()[file]; delete box()[file]; return b64; };
     const el = document.createElement("script");
-    el.src = src; el.async = true;
+    el.src = src; /* html-ok: a path from AV_PRESETS or the shell's preset list, never from a document */ el.async = true;
     el.onload = () => {
       el.remove();
       const b64 = take();
@@ -32947,13 +33263,13 @@ function avatarPresetPick(key) {
 function avatarDialogHTML(presets) {
   const card = ({ key, card, name, soon }) => {
     const p = soon ? null : (presets || {})[key];
-    if (soon) return '<button class="avc none soon" data-k="' + key + '" disabled title="' + esc(presetMissing(key)) + '"><span class="avp">' + AV_FIGURE[key] + '</span><b>' + card + '</b><i>coming soon</i></button>';
-    return '<button class="avc' + (p ? "" : " none") + '" data-k="' + key + '" title="' + esc(p ? "Load " + name : presetMissing(key)) + '">' +
-      '<span class="avp">' + (p && p.thumb ? '<img alt="" src="' + esc(p.thumb) + '">' : AV_FIGURE[key]) + '</span><b>' + card + '</b><i>' + (presets ? (p ? esc(name) : "not installed") : "looking…") + '</i></button>';
+    if (soon) return '<button class="avc none soon" data-k="' + esc(key) + '" disabled title="' + esc(presetMissing(key)) + '"><span class="avp">' + AV_FIGURE[key] + '</span><b>' + esc(card) + '</b><i>coming soon</i></button>';
+    return '<button class="avc' + (p ? "" : " none") + '" data-k="' + esc(key) + '" title="' + esc(p ? "Load " + name : presetMissing(key)) + '">' +
+      '<span class="avp">' + (p && p.thumb ? '<img alt="" src="' + esc(p.thumb) + '">' : AV_FIGURE[key]) + '</span><b>' + esc(card) + '</b><i>' + (presets ? (p ? esc(name) : "not installed") : "looking…") + '</i></button>';
   };
   return '<div class="dt">Load Avatar</div><div class="db"><div class="avrow">' + AV_PRESETS.map(card).join("") + '</div>' +
-    '<div class="hint">The 3D window starts empty: pick an avatar here. Your own avatar can be an .fbx or a .glb.</div>' +
-    '<div class="da"><button class="btn" id="av-own">Load your own…</button>' + (S.av ? '<button class="btn" id="av-rm">Remove Avatar</button>' : '') + '<button class="btn" id="dlg-x">Close</button></div></div>';
+    '<div class="hint">The 3D window starts empty: pick an avatar here. Your own avatar can be an .fbx or a .glb.</div></div>' +
+    '<div class="da"><button class="btn" id="av-own">Load your own…</button>' + (S.av ? '<button class="btn" id="av-rm">Remove Avatar</button>' : '') + '<button class="btn" id="dlg-x">Close</button></div>';
 }
 // Avatar → Load Avatar…: the presets and "Load your own…"
 function loadAvatar(at) {
@@ -32970,6 +33286,8 @@ function loadAvatar(at) {
   dlg.className = "avatar"; dlg.style.display = "block";
   const r = dlg.getBoundingClientRect(), p = at && Number.isFinite(at.x) ? at : { x: window.innerWidth/2 - r.width/2, y: 90 };
   dlg.style.left = Math.min(Math.max(6, p.x), window.innerWidth - r.width - 6) + "px"; dlg.style.top = Math.min(Math.max(6, p.y), window.innerHeight - r.height - 6) + "px";
+  dlgEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); hideDlg(); } };      // (Round r35) it had no Esc
+  window.addEventListener("keydown", dlgEsc, true);
   avatarPresets().then((ps) => { S.avPresets = ps; if (dlgOpen() && dlg.className === "avatar") show(ps); });
 }
 // "Load your own…": pick an .fbx, .glb or .gltf
@@ -33385,9 +33703,9 @@ function accFileDialog(name, m, at) {
   const r = (x) => +x.toPrecision(4);
   numDialog("Register Accessory", [
     { k: "unit", label: "Unit", options: ACC_UNITS.map(u => [u[0], u[1]]), val: glb ? "m" : "mm" },
-    { k: "bone", label: "Attached To", options: [["", "The nearest bone"], ...jointBones(av).map(x => [x.name, esc(x.name)])], val: "" }],
+    { k: "bone", label: "Attached To", options: [["", "The nearest bone"], ...jointBones(av).map(x => [x.name, x.name])], val: "" }],
     at || { x: window.innerWidth/2 - 160, y: 140 }, (o) => accFromMesh(name, m, o.unit, o.bone),
-    { hint: esc(name) + ": " + m.I.length/3 + " triangles, " + r(b.x1 - b.x0) + " × " + r(b.y1 - b.y0) + " × " + r(b.z1 - b.z0) + " in the file's unit. It is placed where the file has it in the avatar's scene (y up) and follows the bone it is attached to." });
+    { hint: name + ": " + m.I.length/3 + " triangles, " + r(b.x1 - b.x0) + " × " + r(b.y1 - b.y0) + " × " + r(b.z1 - b.z0) + " in the file's unit. It is placed where the file has it in the avatar's scene (y up) and follows the bone it is attached to." });
 }
 function accFromMesh(name, m, unit, bone) {
   if (!accNeed()) return null;
@@ -33468,7 +33786,7 @@ function importMeshAs(name, buf, path) {
     { k: "button", n: "Button", f: () => read((m) => trimRegDialog("button", name, m)) },
     { k: "buttonhole", n: "Buttonhole", f: () => read((m) => trimRegDialog("buttonhole", name, m)) },
     { k: "zipper", n: "Zipper Slider", f: () => read((m) => trimRegDialog("zipper", name, m)) },
-    { k: "cancel", n: "Cancel", f: () => {} }];
+    { k: "cancel", n: "Cancel", esc: true, f: () => {} }];
   askModal("Import " + name, "Load Type: what " + esc(name) + " is brought in as." + (obj ? " (An OBJ file has no skeleton, so it cannot be an avatar.)" : ""), types.map((t, i) => ({ ...t, primary: i === 0 })));
   return types;
 }
@@ -33485,7 +33803,7 @@ function trimRegDialog(kind, name, m, onto) {
     { k: "unit", label: "Unit", options: ACC_UNITS.map(u => [u[0], u[1]]), val: glb ? "m" : "mm" },
     { k: "up", label: kind === "zipper" ? "Axis along the zipper" : "Axis Conversion (up)", options: TRIM_UP, val: "y" }],
     { x: window.innerWidth/2 - 160, y: 140 }, (o) => trimRegister(kind, name, m, o.unit, o.up, onto),
-    { hint: esc(name) + ": " + m.I.length/3 + " triangles. " + (kind === "zipper" ? "It is drawn as the zipper's slider and puller at the end of its chain." : "It is drawn in the 3D window where each " + kind + " of this type is placed, its up axis along the cloth's normal; its Width is the mesh's size across.") });
+    { hint: name + ": " + m.I.length/3 + " triangles. " + (kind === "zipper" ? "It is drawn as the zipper's slider and puller at the end of its chain." : "It is drawn in the 3D window where each " + kind + " of this type is placed, its up axis along the cloth's normal; its Width is the mesh's size across.") });
 }
 // the new type made from the mesh: one step; also kept in the library panel. Returns the type, or null
 function trimRegister(kind, name, m, unit, up, onto) {
@@ -33593,7 +33911,7 @@ function accPanel(a) {
       row("Attached To", '<select data-acc="bone">' + jointBones(av).map(b => '<option value="' + esc(b.name) + '"' + (b.name === a.bone ? " selected" : "") + '>' + esc(b.name) + '</option>').join("") + (av.bones.has(a.bone) ? "" : '<option value="" selected>' + esc(a.bone) + ' (not on this avatar)</option>') + '</select>') +
       row("Mesh", '<span class="w">' + g.I.length/3 + ' triangles</span>')) +
     sec("Collision", '<label class="lk"><input type="checkbox" data-acc="col"' + (a.nocol ? "" : " checked") + '> Part of the collision body</label><div class="note">The cloth collides with it as with the body, from the next Simulate.</div>') +
-    sec("Material", row("Color", '<input type="color" data-acc="color" value="' + (a.col || ACC_COL) + '">' + (a.col ? ' <button type="button" class="btn" data-acc-reset="1" title="Back to the accessory grey">↻</button>' : ""))) +
+    sec("Material", row("Color", '<input type="color" data-acc="color" value="' + safeColor(a.col || ACC_COL, ACC_COL) + '">' + (a.col ? ' <button type="button" class="btn" data-acc-reset="1" title="Back to the accessory grey">↻</button>' : ""))) +
     '<div class="row"><button type="button" class="btn" data-acc-do="save">Save as OBJ…</button> <button type="button" class="btn" data-acc-do="lib" title="Keep it in the library (Avatar ▸ Accessory)">Save to Library</button> <button type="button" class="btn" data-acc-do="del">Delete Accessory</button></div>';
 }
 function wireAccPanel(pr, a) {
@@ -33625,8 +33943,8 @@ function posePanel(open) {
     '<button data-a="file" title="Read the bone rotations of a pose file (.fbx) into a named pose">Load Pose File…</button>' +
     (S.avSet.base ? '<button data-a="del" title="Remove this pose file from the list">Forget</button>' : "") + '</div>' +
     (have.length ? '<div class="ppx"><span></span><span>bend</span><span>twist</span><span>side</span></div>' : '<div class="note">The bones of this avatar are not known by name, so there are no sliders. Pose files still work.</div>') +
-    have.map(([r, n, lim]) => { const e = S.avSet.pose[r] || [0, 0, 0];
-      return '<div class="ppr"><span title="' + esc(av.roles[r].name) + '">' + n + '</span>' + [0, 1, 2].map(a => '<input type="range" min="' + -lim + '" max="' + lim + '" step="1" value="' + e[a] + '" data-r="' + r + '" data-x="' + a + '" title="' + ["Bend forward or back (about the avatar’s left-right axis)", "Twist (about its upright axis)", "Lean sideways (about its front-back axis)"][a] + ": " + e[a] + '°">').join("") + '</div>'; }).join("");
+    have.map(([r, n, lim]) => { const e = [0, 1, 2].map(a => Number((S.avSet.pose[r] || [])[a]) || 0);
+      return '<div class="ppr"><span title="' + esc(av.roles[r].name) + '">' + n + '</span>' + [0, 1, 2].map(a => '<input type="range" min="' + -lim + '" max="' + lim + '" step="1" value="' + esc(e[a]) + '" data-r="' + r + '" data-x="' + a + '" title="' + ["Bend forward or back (about the avatar’s left-right axis)", "Twist (about its upright axis)", "Lean sideways (about its front-back axis)"][a] + ": " + esc(e[a]) + '°">').join("") + '</div>'; }).join("");
   const q = (s) => el.querySelector(s);
   if (q('[data-a="close"]')) q('[data-a="close"]').onclick = () => posePanel(false);
   if (q('[data-a="file"]')) q('[data-a="file"]').onclick = loadPoseFile;
@@ -33679,9 +33997,9 @@ function avatarPanel() {
   return '<h2>Avatar</h2>' +
     sec("Information", row("Avatar Name", '<span class="w">' + esc(av.name) + '</span>') + row("Size", '<span class="w">' + Math.round(av.height) + ' mm' + (sz ? " · " + esc(sz) : "") + '</span>') +
       row("Item No.", '<input type="text" data-avp="itemNo" value="' + esc((e.info && e.info.itemNo) || "") + '" style="width:140px">')) +
-    sec("Surface", row("Skin Offset (mm)", '<span class="w">' + SKIN_OFFSET.toFixed(1) + '</span>') + row("Static Friction", num("fs", sf.fs)) + row("Kinetic Friction", num("fk", sf.fk)) +
+    sec("Surface", row("Skin Offset (mm)", '<span class="w">' + SKIN_OFFSET.toFixed(1) + '</span>') + row("Static Friction", num("fs", Number(sf.fs))) + row("Kinetic Friction", num("fk", Number(sf.fk))) +
       '<div class="note">The cloth keeps the skin offset off the body. Friction against the body: empty, each fabric\'s own (as before); set, the body\'s own for every fabric, static (holds a slide smaller than it) and kinetic (holds a larger one back), ' + AV_FRIC_MIN + ' to ' + AV_FRIC_MAX + ' (less lets a garment slide off). Used at the next Simulate.</div>') +
-    sec("Material", row("Color", '<input type="color" data-avp="color" value="' + (e.color || avColorDefault()) + '"> ' + (e.color ? '<button type="button" class="btn" data-avp-reset="color" title="Back to its own colour">↻</button>' : "")));
+    sec("Material", row("Color", '<input type="color" data-avp="color" value="' + safeColor(e.color || avColorDefault(), "#000000") + '"> ' + (e.color ? '<button type="button" class="btn" data-avp-reset="color" title="Back to its own colour">↻</button>' : "")));
 }
 function wireAvatarPanel(pr) {
   // (a value that changes nothing, as a second change event of the same field: no step)
@@ -33726,13 +34044,13 @@ function avatarMenu() {
   I.push({ n: "Load Avatar…", k: keyOf("loadAvatar"), f: () => loadAvatar() });
   if (!av) I.push({ hd: "No avatar is loaded" });
   else {
-    I.push({ hd: esc(av.name) + " · " + Math.round(av.height) + " mm" });
+    I.push({ hd: av.name + " · " + Math.round(av.height) + " mm" });
     I.push({ n: "Avatar Editor", on: !!S.aved, f: () => avEditor(!S.aved) }, { n: "Scale to Height…", f: () => scaleAvatarDialog(mid) }, ...avPlaceRows(), { n: "Remove Avatar", f: () => removeAvatar() });
     I.push({ hd: "Display" }, ...AV_DISPLAY.map(([k, n]) => ({ n, on: st.display === k, f: () => setAvatar({ display: k }) })));
     I.push({ n: "Show Collision Mesh", on: !!st.showCol, f: () => { setAvatar({ showCol: !st.showCol }); if (S.avSet.showCol) toast("Collision mesh: " + av.colTris + " triangles, closed, sampled every " + st.cell + " mm"); } }, { n: "Collision Detail…", f: () => collisionDialog(mid) });
     I.push({ hd: "Pose" }, { n: "Pose Panel", on: !!st.panel, f: () => posePanel(!st.panel) }, ...POSE_PRESETS.map(([k, n]) => ({ n, f: () => setPosePreset(k) })),
-      ...S.poses.map(p => ({ n: "Pose file: " + esc(p.name), on: st.base === p.name, f: () => setAvatar({ base: p.name, pose: {} }) })), { n: "Load Pose File… (.fbx, .glb, .json)", k: keyOf("loadPose"), f: loadPoseFile }, { n: "Register Pose…", f: registerPoseAsk } /* (POST8 FIX-8 / C) */,
-      { hd: "Accessories" }, { n: "Register Accessory… (.obj, .glb)", f: registerAccessory } /* (POST8 FIX-8 / C2) */, ...accList().map(a => ({ n: "Accessory: " + esc(a.name), on: G3.accSel === a.id, f: () => accSelect(a.id) })));
+      ...S.poses.map(p => ({ n: "Pose file: " + p.name, on: st.base === p.name, f: () => setAvatar({ base: p.name, pose: {} }) })), { n: "Load Pose File… (.fbx, .glb, .json)", k: keyOf("loadPose"), f: loadPoseFile }, { n: "Register Pose…", f: registerPoseAsk } /* (POST8 FIX-8 / C) */,
+      { hd: "Accessories" }, { n: "Register Accessory… (.obj, .glb)", f: registerAccessory } /* (POST8 FIX-8 / C2) */, ...accList().map(a => ({ n: "Accessory: " + a.name, on: G3.accSel === a.id, f: () => accSelect(a.id) })));
   }
   I.push({ hd: "Arrangement" }, { n: "Show Arrangement Points", k: keyOf("arr_points"), on: !!S.ui.arrPts, f: () => setArrPoints(!S.ui.arrPts) }, { n: "Reset 3D Arrangement (All)", f: () => resetArrangement3(false) }, { n: "Reset 2D Arrangement (All)", f: () => resetArrangement2(false) }, { n: "Cloth Density\u2026", f: () => densityDialog() },
     { hd: "Simulation" }, { n: SIM.on ? "Stop Simulating" : "Simulate", k: keyOf("simulate"), f: simToggle }, { n: "Simulation Settings\u2026", f: () => simSettingsDialog() });
@@ -35800,7 +36118,7 @@ function bg3ImageAdd() {
   inp.onchange = () => {
     const f = inp.files && inp.files[0]; if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => { const im = new Image(); im.onload = () => { if (S.ui.layout === "2d") setLayout("both"); bg3ImageSet(f.name, im); toast("Background image " + f.name + " (for this session; Format 3D Background ▸ reset takes it away)"); }; im.onerror = () => toast("That picture could not be read"); im.src = String(rd.result); };
+    rd.onload = () => { const im = new Image(); im.onload = () => { if (S.ui.layout === "2d") setLayout("both"); bg3ImageSet(f.name, im); toast("Background image " + f.name + " (for this session; Format 3D Background ▸ reset takes it away)"); }; im.onerror = () => toast("That picture could not be read"); im.src = imageURL(String(rd.result)); };
     rd.readAsDataURL(f);
   };
   inp.click();
@@ -35829,13 +36147,13 @@ function infoGarment() {
     row("Avatar", S.av ? esc(S.av.name) + (S.av.height ? ", " + Math.round(S.av.height) + " mm" : "") : "none") +
     // (Round CW-1 / D, spec 4.5, W-Info) the default colorway: the one current when the project is saved, which it opens in (guess cw1/17)
     row("Colorways", cwOn() ? S.colorways.list.length + " · opens in " + esc(cwCur().name) + " (the current one when saved)" : "one") + row("File version", FILE_VERSION);
-  askModal("Garment Information", html, [{ k: "ok", n: "Close", primary: true, esc: true, f: () => {} }]);
+  askModal("Garment Information", html, [{ k: "ok", n: "Close", primary: true, esc: true, f: () => {} }], { readonly: true });
   return html;
 }
 function infoHistory() {
   const n = S.un.length, rows = S.un.map((x, k) => (k + 1) + ". " + esc(x.n || "Step")), redo = (S.rn || []).slice().reverse().map((x, k) => (n + k + 1) + ". " + esc(x.n || "Step") + " (undone)");
   const html = (rows.length || redo.length ? [...rows, ...redo].join("<br>") : "No steps yet") + '<div class="note" style="margin-top:6px">' + n + (n === 1 ? " step" : " steps") + " to here" + (redo.length ? ", " + redo.length + " undone after it" : "") + ". The history kept in a file is its last " + histKeep() + " steps.</div>";
-  askModal("File History", html, [{ k: "ok", n: "Close", primary: true, esc: true, f: () => {} }]);
+  askModal("File History", html, [{ k: "ok", n: "Close", primary: true, esc: true, f: () => {} }], { readonly: true });
   return html;
 }
 function moveToGround3() {
@@ -36148,7 +36466,7 @@ function placementDialog(p, at) {
 }
 function densityDialog(at) {
   numDialog("Cloth Density", [{ k: "res", label: "Particle distance", val: S.cloth.res, unit: "mm", step: 1 }], at || { x: window.innerWidth/2 - 110, y: 120 }, (v) => setDensity(v.res),
-    { hint: "How far apart the cloth's points are. 20 is quick, 10 drapes finer and takes about four times as long, 5 is the finest." + resLockHint() });
+    { hint: "How far apart the cloth's points are. 20 is quick, 10 drapes finer and takes about four times as long, 5 is the finest.", resLock: true });
 }
 /* Hi-Res Properties (Round F / 9; W14, decision Q20): the Hi-Res Garment button opens it. Only what this program's solver
    has is a field: Particle Distance, the distance between the cloth's points (8 mm offered, Hi-Res's own). Tolerance, Add'l
@@ -36170,7 +36488,7 @@ function hiResDialog(at) {
   if (nb) fields.push({ k: "skin", head: "Avatar", label: "Skin Offset" + NB, val: 0, unit: "mm", ro: true });
   fields.push({ k: "quality", head: "Simulation", label: "Simulation Quality", val: q0, options: [["normal", "Normal"], ["high", "High Accuracy"]] });
   numDialog("Hi-Res Properties", fields, at || { x: window.innerWidth/2 - 140, y: 120 }, (v) => hiResApply(v, t0, q0),
-    { reset: { res: HIRES, thick: 0, quality: "normal" }, hint: "Entering a Particle Distance lower than 7 mm or choosing High Accuracy will slow the simulation down. Now: " + S.cloth.res + " mm." + resLockHint() });
+    { reset: { res: HIRES, thick: 0, quality: "normal" }, hint: "Entering a Particle Distance lower than 7 mm or choosing High Accuracy will slow the simulation down. Now: " + S.cloth.res + " mm.", resLock: true });
 }
 function hiResApply(v, t0, q0) {
   const t = v.thick === undefined ? t0 : +v.thick;
@@ -37000,7 +37318,7 @@ function normMapRange(o) {
 }
 const mapKind = () => (S.ui.stress3 ? "stress" : S.ui.press3 ? "press" : null);
 function mapUnit(kind) { const u = (S.ui.mapUnit || {})[kind]; return MAP_UNITS[kind].some(x => x[0] === u) ? u : MAP_UNITS[kind][0][0]; }
-function mapRange(kind, unit) { const r = (S.ui.mapRange || {})[kind + ":" + unit]; return Array.isArray(r) && r[1] > r[0] ? r : MAP_RANGE[kind + ":" + unit]; }
+function mapRange(kind, unit) { const r = (S.ui.mapRange || {})[kind + ":" + unit]; return Array.isArray(r) && r[1] > r[0] ? [Number(r[0]), Number(r[1])] : MAP_RANGE[kind + ":" + unit]; }
 const mapUnitWord = (u) => (u === "pct" ? "%" : u === "Nm" ? "N/m" : u);
 const mapFmt = (v, u) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
 const mapNoValues = (kind, unit) => kind === "stress" && unit === "pct" ? "No cloth in 3D" : "Simulate to measure: " + (kind === "press" ? "the pressure" : "the force") + " comes from the simulation";
@@ -37122,7 +37440,7 @@ function mapLegendHTML(leg, kind, unit, lo, hi) {
   const opt = MAP_UNITS[kind] ? MAP_UNITS[kind].map(([v, n]) => '<option value="' + v + '"' + (v === unit ? ' selected' : '') + '>' + n + '</option>').join("") : "";
   const h = '<div class="t">' + esc(L.title) + '</div>' + (kind ? '<div class="ctl"><select data-mapu="1" aria-label="Unit">' + opt + '</select></div>' : '') +
     (L.ramp ? '<div class="bar" style="background:linear-gradient(to right,' + VIRIDIS.join(",") + ')"></div><div class="ticks">' + L.ticks.map(x => '<span>' + esc(x) + '</span>').join("") + '</div>'
-      : L.rows.map(([c, s]) => '<div class="t"><i style="display:inline-block;width:10px;height:10px;margin-right:5px;background:' + c + '"></i>' + esc(s) + '</div>').join("")) +
+      : L.rows.map(([c, s]) => '<div class="t"><i style="display:inline-block;width:10px;height:10px;margin-right:5px;background:' + safeColor(c) + '"></i>' + esc(s) + '</div>').join("")) +
     (kind ? '<div class="ctl rng"><label>Min <input type="text" inputmode="decimal" data-num="1" data-mapr="0" value="' + lo + '"></label><label>Max <input type="text" inputmode="decimal" data-num="1" data-mapr="1" value="' + hi + '"></label><button class="btn" data-mapreset="1" title="The default scale">↺</button></div>' : '') +
     L.lines.map(s => '<div class="t">' + esc(s) + '</div>').join("");
   if (leg.innerHTML !== h) leg.innerHTML = h;
@@ -37216,7 +37534,7 @@ function simSettingsDialog(at) {
     const res = S.cloth.res;
     S.cloth = normCloth({ ...S.cloth, substeps: Math.round(v.sub), self: v.self, worker: v.worker }); store();
     if (v.res !== res) setDensity(v.res); else if (SIM.on) simBuild();
-  }, { hint: "More steps per frame make the cloth stiffer and steadier and each frame slower: with fewer than about 15 a waistband stretches and slides down. Self-collision keeps layers of cloth apart; it is basic (point against point)." + resLockHint(),
+  }, { hint: "More steps per frame make the cloth stiffer and steadier and each frame slower: with fewer than about 15 a waistband stretches and slides down. Self-collision keeps layers of cloth apart; it is basic (point against point).", resLock: true,
        checks: [{ k: "self", label: "Self-collision (cloth against cloth)", val: S.cloth.self }, { k: "worker", label: "Simulate in the background (keeps the window responsive)", val: S.cloth.worker !== false }] });
 }
 CMD3.simulate = simToggle;
@@ -38259,14 +38577,14 @@ function drawTrims2D() {
 
 /* ---- the Object Browser's lists ---- */
 function trimRows(tab, row, items) {
-  const sel = selTrim(), list = trimList(tab), seamName = (id) => { const sm = S.seams.find(x => x.id === id), A = sm && byId(sm.a[0].piece), B = sm && byId(sm.b[0].piece); return sm ? (A ? A.name : "?") + " + " + (B ? B.name : "?") : "?"; };
+  const sel = selTrim(), list = trimList(tab), seamName = (id) => { const sm = S.seams.find(x => x.id === id), A = sm && byId(sm.a[0].piece), B = sm && byId(sm.b[0].piece); return sm ? esc(A ? A.name : "?") + " + " + esc(B ? B.name : "?") : "?"; };
   const sign = { piping: "○", binding: "⊓", glue: "≈", lace: "⋈" }[tab];
   for (const t of list) {
-    const f = trimFab(t), sub = tab === "lace" ? t.holes.length + " eyelets · " + fmt(laceLen(t)) + " · Ø " + fmt(t.d) + ((t.rev || []).length ? " · reversed at " + t.rev.map(k => k + 1).join(", ") : "")
+    const f = trimFab(t), sub = tab === "lace" ? t.holes.length + " eyelets · " + fmt(laceLen(t)) + " · Ø " + fmt(t.d) + ((t.rev || []).length ? " · reversed at " + t.rev.map(k => esc(k + 1)).join(", ") : "")
       : tab === "piping" ? "Ø " + fmt(t.d) + " · " + seamName(t.seam) + " · " + (t.side === "in" ? "inside" : "outside")
       : tab === "binding" ? fmt(t.w) + " · " + esc((byId(t.part.piece) || {}).name || "?") + (t.pat ? " · " + t.pat.length + (t.pat.length === 1 ? " strip" : " strips") : "")
       : t.kind === "line" ? "line · " + seamName(t.seam) : "area · " + esc((byId(t.a) || {}).name || "?") + " on " + esc((byId(t.b) || {}).name || "?") + (glueOff(t) ? " · off" : "");
-    row(sel && sel.kind === tab && sel.id === t.id ? " on" : "", '<span class="ck">' + sign + '</span><span class="sw" style="background:' + ((f && f.color) || "#3a3a3c") + '"></span><span class="nm">' + esc(t.name) + '</span><span class="sub">' + sub + '</span><button class="x" title="Delete">×</button>',
+    row(sel && sel.kind === tab && sel.id === t.id ? " on" : "", '<span class="ck">' + sign + '</span><span class="sw" style="background:' + safeColor((f && f.color) || "#3a3a3c", "#3a3a3c") + '"></span><span class="nm">' + esc(t.name) + '</span><span class="sub">' + sub + '</span><button class="x" title="Delete">×</button>',
       () => { trimSelect(tab, t.id); trimEdit(tab, t); }, () => deleteTrim(tab, t.id));
   }
   if (!list.length) items.innerHTML = '<div class="note">' + { lace: "No lacing. Lacing: click the eyelets in order (holes in the patterns), in the 2D window or on the garment, then Enter.", piping: "No piping. In the 3D window, Piping: click a seam on the garment.", binding: "No binding. In the 3D window, Binding: click a free edge of the garment.", glue: "No gluing. In the 3D window, Gluing: drag a box over two layers lying on each other, or click a seam to bond it." }[tab] + '</div>';
@@ -38634,7 +38952,7 @@ HINT.edit_lacing = "Click a lacing to select it and change its cord diameter, le
 HINT.lacing_2d = HINT.lacing; HINT.edit_lacing_2d = HINT.edit_lacing;
 function laceDialog(t, at) {
   const f = trimFab(t), len0 = laceLen(t);
-  numDialog("Edit Lacing — " + esc(t.name), [
+  numDialog("Edit Lacing — " + t.name, [
     { k: "d", label: "Cord Diameter", val: t.d, unit: "mm", step: 0.5 },
     { k: "len", label: "Length", val: +len0.toFixed(1), unit: "mm", step: 1 },
     { k: "curve", label: "Curvature", val: laceCurve(t), unit: "%", step: 1, range: [0, 100] }],
@@ -39304,7 +39622,7 @@ function glueDialog(g, at) {
   numDialog("Gluing — " + g.name, g.kind === "area"
     ? [{ k: "area", label: "Area", val: +(polyArea(g.poly)/100).toFixed(1), unit: "cm²", ro: true }]
     : [{ k: "len", label: "Length", val: inf ? +inf.la.toFixed(1) : 0, unit: "mm", ro: true }], at || { x: window.innerWidth/2 - 150, y: 160 }, () => {}, {
-    hint: g.kind === "area" ? esc((byId(g.a) || {}).name || "?") + " bonded face to face to " + esc((byId(g.b) || {}).name || "?") + " over this area: the two layers move as one there. Delete removes it."
+    hint: g.kind === "area" ? ((byId(g.a) || {}).name || "?") + " bonded face to face to " + ((byId(g.b) || {}).name || "?") + " over this area: the two layers move as one there. Delete removes it."
       : "This seam is bonded instead of stitched: no stitches show, and it is stiffer across. Delete removes the bond (the seam stays, stitched)." });
 }
 /* ================================================================
@@ -39378,7 +39696,7 @@ function glueTurn(g, deg) { if (!g) return toast("Select a glue first"); push("E
 function glueFlip(g, hz) { if (!g) return; push("Edit Gluing"); g.m = affThen(affAbout(glueMid(glueOnB(g)), 0, hz ? -1 : 1, hz ? 1 : -1), g.m); commit(); }
 function glueMenu(g, x, y) {
   S.selTrim = { kind: "glue", id: g.id }; ui(); drawSoon();
-  listMenu([{ hd: esc(g.name) }, { n: "Delete", k: keyOf("delete"), f: () => deleteTrim("glue", g.id) }, { sep: 1 },
+  listMenu([{ hd: g.name }, { n: "Delete", k: keyOf("delete"), f: () => deleteTrim("glue", g.id) }, { sep: 1 },
     { n: "Rotate", menu: () => ROTATE.map(([deg, name]) => ({ n: name, k: keyOf("turn:" + deg), f: () => glueTurn(g, deg) })) },
     { n: "Flip Horizontally", f: () => glueFlip(g, true) }, { n: "Flip Vertically", f: () => glueFlip(g, false) }], x, y);
 }
@@ -41920,7 +42238,7 @@ function brushPanel(on) {
   el.className = "brush3d"; el.style.display = "block";
   el.innerHTML = '<div class="hd">Brush</div><div class="row"><label for="brush-size" title="How far round the pointer the brush takes the cloth, in mm">Size (mm)</label><input type="range" id="brush-size" min="5" max="400" step="1" value="' + MESH_BRUSH.size + '"><input type="text" inputmode="decimal" data-num="1" class="s" id="brush-sz" value="' + MESH_BRUSH.size + '"></div>';
   // (Round BETA8-1 / E) Steam's Strength, % (above 0 shrinks, below 0 relaxes)
-  if (S.tool3 === "steam") el.innerHTML += '<div class="row"><label for="brush-st" title="Above 0 the cloth brushed shrinks by that share, below 0 it relaxes (' + -STEAM_MAX + ' to ' + STEAM_MAX + ')">Strength (%)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="brush-st" value="' + STEAM.s + '"></div>';
+  if (S.tool3 === "steam") el.innerHTML += '<div class="row"><label for="brush-st" title="Above 0 the cloth brushed shrinks by that share, below 0 it relaxes (' + -STEAM_MAX + ' to ' + STEAM_MAX + ')">Strength (%)</label><input type="text" inputmode="decimal" data-num="1" class="s" id="brush-st" value="' + esc(STEAM.s) + '"></div>';
   const cst = S.tool3 === "steam" && document.getElementById("brush-st");
   if (cst) cst.onchange = (e) => { const v = numOf(e.target.value); if (Number.isFinite(v)) STEAM.s = Math.max(-STEAM_MAX, Math.min(STEAM_MAX, Math.round(v*10)/10)); e.target.value = STEAM.s; };
   const set = (v) => { if (Number.isFinite(v) && v > 0) { MESH_BRUSH.size = Math.max(5, Math.min(400, v)); brushPanel(true); } };
@@ -42487,9 +42805,43 @@ function perfInstall() {
   });
 }
 perfInstall();
+/* (Round r37) what drafterDebug().run(name, …) reaches: these and no other. It took any text and ran it as code (eval), which the page's
+   Content-Security-Policy refuses and nothing needs: a check that wants one more thing adds it here by its name. */
+const debugNames = () => ({
+  accFromMesh, accSelect, act, addButton, addChild, addImage, addPoint, addSizeGroup, anchorPos, askModal, askText, askUnsaved, avOutBuild, avOutNow,
+  avatarBox, avatarField, avatarLoaded, avatarMeasures, avatarMove, avatarPresetPick, avatarSolid, b64Of, backdropFile, backdropStart, bboxOf,
+  bgRotHandle, blockSections, boxHandles, bytesOf, cam3d, checkUpdates, closeModal, clothLines, clothRes, commit, defProjSet, defaultP3, docJSON, docObj,
+  draw, drawAvOutline, drawLayout, dxfOutNumeric, ensureGrade, exportBOM, fabricOf, fitAll, foldApply, foldAt, foldTip, gSize, garmentBox3, garmentHit,
+  garmentMeshes, garmentSync, garmentVolume, gizGeom, gizHandles, gizHit, gizRingPt, gizTip, gradeLook, gradedPiece, grainOf, groupToolsDialog,
+  handleScreen, hdrLoad, hideDlg, hideMenu, histNone, histSteps, homeView, hpDraw, hpLayout, hpToScreen, insertSize, itemMoved, keyFind, keyOf, lS,
+  laceAnchor, laceAt3, laceOrder, layFabNow, layOverlaps, layoutPieces, libAddFolder, libAddFromScene, libDiskRemove, libDraw, libFolderNew, libFolders,
+  libItemText, libStoreAdd, libUse, libUseFabric, libraryDialog, lightAdd, lightDelete, lightEnvHdr, lightIesSet, lightSet, loadAvatar, mapPiece,
+  markClean, meshEdges2, mirrorAxis, mkPiece, mkShape, modalPick, newDoc, normCloth, normLibItem, numDialog, obSelect, objParse, openDoc, openExample,
+  openFile, openGarmentDialog, openLoaded, partPlace, pdfExportDialog, pdfJob, pdraftFiles, penAdd, penGeom, pieceAt, pieceFill, pinfoView, plotterDialog,
+  posePanel, pressSeams, printDialog, ptCard, ptDelta, ptFailClear, ptSoftAllow, ptSoftware, ptSupport, push, pxMax3, rearrangeStart, redo,
+  resetArrangement3, rwinClose, rwinRender, rwinSet, rwinSide, rwinStop, saveBugReport, saveNow, savePrefs, saveToLibrary, seamSide, segLen, segPt,
+  setArrPoints, setAvOut, setAvatar, setDensity, setDock, setFile, setJoints3, setMap3, setMesh2, setMode, setPrefs, setRender, setRender3, setShow3,
+  setSplit, setTimeline, setTool, setTool3, setTraceMode, setView, setWire3, settingsDialog, shippedExamples, shortcutsDialog, shownTools, simDragTo,
+  simFrame, simSpeed, simStop, simTacks, sizeMeasure, skinHit, snap2Default, snap2Dialog, snap2Job, snap2Save, snap3Default, snap3Dialog, snap3Save,
+  starterDoc, store, tackPos, toS, toW, toolSetDefault, toolSetResetAsk, trimSelect, turnHandle, ui, undo, usedImages, uvEditor, uvLoop, uvPlace,
+  vcubeArrows, vcubeCx, vcubeCy, vcubeDraw, zipPack, zipUnpack, zprjAsk, zprjOpen, zprjRead, zprjTake, zprjWorker,
+  // the boxes, panels and menus a check opens one by one
+  avEditor, bindingDialog, bomView, colorwayEditor, editLinkDialog, fillDialog, garmentMenu, glueDialog, gradingReview, infoGarment, noteDialog, patternMenu,
+  pipingDialog, renderWindow, showMenu, stitchNumeric, trimEdit, rwinPreview,
+  // what a check reads or sets that is no function
+  ERRLOG: () => ERRLOG, VCUBE: () => VCUBE, GIZ_AX: () => GIZ_AX, GROUPS: () => GROUPS, TOOLSET_RE: () => TOOLSET_RE, UVED: () => UVED,
+  dlgPreview: () => dlgPreview, recoverPending: () => recoverPending, LIBUI: (o) => { Object.assign(LIBUI, o); },
+  settingsKeys: (at) => { SET_PAGE.now = "keys"; settingsDialog(at); },
+  avSurface: (surface) => { S.avedit = normAvEdit({ ...S.avedit, surface }); commit(); },
+});
+function debugRun(name, ...args) {
+  const all = debugNames();
+  if (typeof name !== "string" || !Object.prototype.hasOwnProperty.call(all, name)) throw new Error("drafterDebug().run knows no “" + name + "”: it is named in debugNames()");
+  return all[name](...args);
+}
 // for looking inside from the browser console (and for the desktop check): drafterDebug().S is the state
 window.drafterDebug = () => ({ cardPx, pxLimitHint, layoutCmd, setMode, layoutFit, setQuality3, setSchem3, lightAdd, lightPreset, ptRun: () => PTRUN, ptCtx: () => PTCTX, RWIN, renderWindow, rwinClose, loadRender, saveRender, normRender, schematicShot, shippedExamples, openExample, S, G3, SIM, ZW, simStart, simStop, view3d, showMeasures, addGirth, avatarHit, pinPoints, TOOL3, CMD3, byId, commit, push, undo, garmentSync, arrList, arrangeAt, setTool, setTool3, setLayout, setArrPoints, toast,
-  run: (name, ...args) => eval(name)(...args) });
+  run: debugRun });
 /* (Round r32) Fully ready, for the start: the 2D window drawn, the 3D window drawn once (where it is shown), the unsaved work's check answered (the box
    offering it may be up: that is ready too). Asked on a timer, not on screen frames: the desktop app's window is hidden until then. done() a frame later,
    so what was drawn is on the screen; after START_WAIT whatever is not ready (the desktop app's own limit, SPLASH_LATE in its main.js, says so). */
@@ -42557,21 +42909,24 @@ function showDoc() {
   showDoc();
   let waiting = null;                                        // a file handed over at launch waits for the answer about the unsaved work
   // (Round perf-2 / 5) in a browser the autosave is read from IndexedDB, a moment later: until then nothing is autosaved over it
-  recoverPending = "reading";
+  recoverPending = "reading";                                // (Round r36: a file dropped meanwhile waits, whenFree())
   // (Round rename-1) the desktop app's line about what it brought over from the folder of the program's old name, once
   if (DESK && DESK.info) DESK.info().then((i) => { if (i && i.notice) toast(String(i.notice), 9000); }).catch(() => {});
   peekAutosaveThen((rec) => {
     recoverPending = null;
     if (rec) offerRecovery(rec, (yes) => {
       const fw = waiting; waiting = null;
-      if (fw && yes) toast("Your unsaved work was recovered, so " + fw.name + " was not opened. Open it from File when you are ready.", 8000);
-      else if (fw) openGot(fw);
+      const fwNames = fw && (Array.isArray(fw) ? fw : [fw]).map(g => String((g && g.name) || "")).join(", ");
+      if (fw && yes) toast("Your unsaved work was recovered, so " + fwNames + " " + (Array.isArray(fw) && fw.length > 1 ? "were" : "was") + " not opened. Open " + (Array.isArray(fw) && fw.length > 1 ? "them" : "it") + " from File when you are ready.", 8000);
+      else if (fw) handedOver(fw);
     });
     else { if (!saveFailed) saveState(S.dirty ? "pending" : "clean"); if (S.dirty) store(); if (DESK) setFile(null); if (DESK && DESK.info) welcomeDialog(true); }
+    freeSoon();
   });
   // three.js is loaded after this script, so a 3D window left open last time can only start once the page has loaded
   if (S.ui.layout !== "2d" && !view3d.ready()) window.addEventListener("load", () => { if (!view3d.ready()) applyUI(); });
-  if (DESK) DESK.onOpenFile((f) => { if (recoverPending) waiting = f; else openGot(f); });
+  // (Round r38: several files in one hand-over, and hand-overs while the recovery question waits, gathered: handedOver())
+  if (DESK) DESK.onOpenFile((f) => { if (recoverPending) waiting = waiting ? [].concat(waiting, f) : f; else handedOver(f); });
   // (Round desk-2) the Mac's own first menu in the desktop app: its About and Settings… are the page's
   if (DESK && DESK.onAppMenu) DESK.onAppMenu((what) => { if (what === "about") aboutDialog(); else if (what === "settings") settingsDialog({ x: window.innerWidth/2 - 190, y: 60 }); });
   // (Round r24) started: once three.js has loaded too (the page's load). (Round r32) The browser's splash goes, and the desktop app shows its window

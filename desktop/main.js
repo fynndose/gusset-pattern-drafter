@@ -5,7 +5,7 @@
 // written where the user chooses (a PDF made by the shell itself), the
 // clipboard, and the feedback link.
 "use strict";
-const { app, BrowserWindow, Menu, dialog, ipcMain, clipboard, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, clipboard, shell, session } = require("electron");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -85,11 +85,55 @@ const INFO = {
 const TITLE_TAIL = /beta|alpha|rc/i.test(CONFIG.version) ? " (Beta)" : "";
 
 // written beside the target first, so a crash mid-write can't leave half a file (text, or a pattern file's bytes)
+// (Round r37) under a name of its own that must be new: never through a file or a link that happens to be called so
 function writeAtomic(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, text);
-  fs.renameSync(tmp, file);
+  const tmp = file + "." + require("crypto").randomBytes(6).toString("hex") + ".tmp";
+  try { fs.writeFileSync(tmp, text, { flag: "wx" }); fs.renameSync(tmp, file); }
+  catch (e) { try { fs.rmSync(tmp, { force: true }); } catch (err) {} throw e; }
+}
+
+/* ---- (Round r37) THE BRIDGE: one way in ----
+   Every message goes through handle() or listen(): it must come from the page's own window, its main frame, at the page's own address, and
+   its arguments be of the kinds named (guard.js). The page is taken for hostile: it never gives the shell a path to act on that a person
+   did not pick in this session (granted, below). What is refused is logged: refused.log in the data folder, the channel and the reason,
+   never the content. */
+const GUARD = require("./guard.js");
+let refusals = 0;
+function refuse(channel, why) {
+  if (++refusals > 200) return;                            // (a page that keeps asking fills no disk)
+  console.warn("Gusset: refused " + channel + ": " + why);
+  try {
+    const log = path.join(DATA, "refused.log"), big = fs.existsSync(log) && fs.statSync(log).size > 64*1024;
+    fs.writeFileSync(log, new Date().toISOString() + " " + channel + ": " + why + "\n", { flag: big ? "w" : "a" });
+  } catch (e) {}
+}
+function whyNot(e, kinds, args) {
+  const wc = win && !win.isDestroyed() ? win.webContents : null;
+  if (!wc || e.sender !== wc) return "not the program's window";
+  const f = e.senderFrame;
+  if (!f || f !== wc.mainFrame || !GUARD.sameFile(GUARD.fileOf(f.url), PAGE)) return "not the program's page";
+  return GUARD.badArgs(kinds, args);
+}
+function handle(channel, kinds, fn) {
+  ipcMain.handle(channel, (e, ...args) => {
+    const why = whyNot(e, kinds, args);
+    if (why) { refuse(channel, why); throw new Error("refused: " + why); }
+    return fn(...args);
+  });
+}
+function listen(channel, kinds, fn) {
+  ipcMain.on(channel, (e, ...args) => {
+    const why = whyNot(e, kinds, args);
+    if (why) { refuse(channel, why); e.returnValue = { error: "refused: " + why }; return; }      // (always answered: a sendSync waits for it)
+    fn(e, ...args);
+  });
+}
+const notPicked = (channel, why) => { refuse(channel, why); return new Error(why); };
+// a place a dialog returned: never a file the system would run
+function writable(channel, file) {
+  if (GUARD.runnable(file)) throw notPicked(channel, "Gusset doesn't write programs: choose another file name");
+  return file;
 }
 
 /* ---- the page's own storage (kv()): files in the data folder ----
@@ -101,8 +145,9 @@ function storeFile(key) {
   if (/^pdraft:[a-z][\w-]*$/.test(key)) return path.join(DATA, "store", key.slice(7) + ".json");
   throw new Error("unknown key " + key);
 }
-ipcMain.on("store", (e, op, key, val) => {
+listen("store", "s s v?", (e, op, key, val) => {
   try {
+    if (!["get", "set", "remove", "path"].includes(op)) throw new Error("unknown operation " + op);
     const f = storeFile(key);
     if (op === "get") e.returnValue = { value: fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null };
     else if (op === "set") { writeAtomic(f, String(val)); e.returnValue = {}; }
@@ -115,6 +160,8 @@ ipcMain.on("store", (e, op, key, val) => {
 // (read once the old folder's have been brought over: loadLists() at the start)
 let recent = [];
 // the page may only write to files the user picked, opened or was handed
+// (Round r37) in this session: an Open or Save As dialog, a pick in the shell's own Recent menu, or the system handing a file over. The
+// page's paths are only looked up here (the very same text), never added
 const granted = new Set();
 // (file names are told apart by case on Linux only)
 const same = (a, b) => (process.platform === "linux" ? a === b : a.toLowerCase() === b.toLowerCase());
@@ -148,26 +195,26 @@ function readFile(file) {
   const zip = buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 3 && buf[3] === 4;
   return zip || BINARY.test(file) ? { path: file, name: path.basename(file), data: buf } : { path: file, name: path.basename(file), text: buf.toString("utf8") };
 }
-ipcMain.handle("file:open", async () => {
+handle("file:open", "", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: FILTERS });
   return r.canceled || !r.filePaths[0] ? null : readFile(r.filePaths[0]);
 });
 /* The avatar (an .fbx or .glb, tens of megabytes): the page gets its bytes. A file can be
-   read again later only if it was picked through the dialog once (avatars.json), or is a
-   preset. With nothing remembered the page gets the default preset. */
-const AVATARS = path.join(DATA, "avatars.json");
-let avatars = [];
+   read again only if it was picked through the dialog in this session (Round r37; a list kept from
+   earlier sessions, avatars.json, is no longer read or written), or is a preset. */
+const avatars = new Set();
+const SAVED = path.join(DATA, "saved-files.json");
+let saved = [];                                            // (Round r37) the pattern files exports wrote: what Show in Explorer may show
 function loadLists() {
-  try { recent = JSON.parse(fs.readFileSync(RECENT, "utf8")).filter(p => typeof p === "string"); } catch (e) {}
-  try { avatars = JSON.parse(fs.readFileSync(AVATARS, "utf8")).filter(p => typeof p === "string"); } catch (e) {}
+  const list = (file) => { try { return JSON.parse(fs.readFileSync(file, "utf8")).filter(p => typeof p === "string"); } catch (e) { return []; } };
+  recent = list(RECENT); saved = list(SAVED);
 }
 const avatarFile = (file) => ({ path: file, name: path.basename(file), data: fs.readFileSync(file) });
-ipcMain.handle("avatar:pick", async () => {
+handle("avatar:pick", "", async () => {
   const r = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "Avatar or pose", extensions: ["fbx", "glb", "gltf"] }, { name: "All files", extensions: ["*"] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const file = r.filePaths[0];
-  avatars = [file, ...avatars.filter(p => p !== file)].slice(0, 20);
-  try { writeAtomic(AVATARS, JSON.stringify(avatars)); } catch (e) {}
+  avatars.add(file);
   return avatarFile(file);
 });
 /* The presets of the Load Avatar dialog: [card, file] with the file assets/avatar/presets/<file>.glb (or .gltf, .fbx) beside
@@ -188,27 +235,41 @@ function presetList() {
   }
   return out;
 }
-ipcMain.handle("avatar:presets", () => presetList());
-ipcMain.handle("avatar:read", (e, file) => {
+handle("avatar:presets", "", () => presetList());
+handle("avatar:read", "s?", (file) => {
   if (!file) return null;                                   // (no avatar is loaded by default: a session starts with none)
   // refused as an answer, not thrown: Electron writes a stack trace to the console for every handler that throws
-  if (!avatars.includes(file) && !Object.values(presetList()).some(p => p.path === file)) return { refused: "pick the avatar through Load Avatar once" };
+  if (!avatars.has(file) && !Object.values(presetList()).some(p => p.path === file)) { refuse("avatar:read", "not picked in this session"); return { refused: "pick the avatar through Load Avatar once" }; }
   return avatarFile(file);
 });
-ipcMain.handle("file:recent", () => (recent = recent.filter(p => fs.existsSync(p))));
-ipcMain.handle("file:open-recent", (e, file) => {
-  if (!recent.includes(file)) throw new Error("not in the recent files");
-  return readFile(file);
-});
-ipcMain.handle("file:save", (e, file, text) => {
-  if (!granted.has(file) && !recent.includes(file)) throw new Error("use Save As to choose where to save");
+/* (Round r37) Recent Files is the shell's own menu, from its own list. The page gives only where it opens and is told only what was picked:
+   it can neither read the list nor open a file from it by itself (a click here is a person's). */
+handle("file:recent-menu", "n n", (x, y) => new Promise((done) => {
+  const list = recent.filter(p => fs.existsSync(p)), names = list.map(p => path.basename(p));
+  let answered = false;
+  const answer = (f) => { if (!answered) { answered = true; done(f); } };
+  const pick = (file) => {
+    if (!recent.includes(file)) { refuse("file:recent-menu", "not in the recent files"); return answer(null); }
+    try { answer(readFile(file)); } catch (err) { answered = true; done({ failed: err.message }); }
+  };
+  const label = (p, k) => (names.indexOf(names[k]) === names.lastIndexOf(names[k]) ? names[k] : names[k] + "  (" + path.dirname(p) + ")").replace(/&/g, "&&");
+  Menu.buildFromTemplate([{ label: list.length ? "Recent files" : "No recent files yet", enabled: false },
+    ...list.map((p, k) => ({ label: label(p, k), toolTip: p, click: () => pick(p) }))])
+    .popup({ window: win, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), callback: () => setTimeout(() => answer(null), 250) });      // (the close can come a moment before the click)
+}));
+// a file not picked in this session (recovered work's, say) is not written: the page is told, and asks with Save As
+handle("file:save", "s d", (file, data) => {
+  if (!granted.has(file) || !/\.pdraft$/i.test(file)) { refuse("file:save", "not a pattern file picked in this session"); return { ask: true }; }
+  const text = GUARD.dataOf(data);
   const kept = keepV11(file, text);
   writeAtomic(file, text); remember(file);
   return { path: file, name: path.basename(file), kept: kept && path.basename(kept) };
 });
-ipcMain.handle("file:save-as", async (e, suggested, text) => {
-  const r = await dialog.showSaveDialog(win, { defaultPath: suggested, filters: [{ name: "Pattern project", extensions: ["pdraft"] }] });
+handle("file:save-as", "s d", async (suggested, data) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: GUARD.saveStart(suggested, [...granted, ...recent]), filters: [{ name: "Pattern project", extensions: ["pdraft"] }] });
   if (r.canceled || !r.filePath) return null;
+  writable("file:save-as", r.filePath);
+  const text = GUARD.dataOf(data);
   const kept = keepV11(r.filePath, text);
   writeAtomic(r.filePath, text); remember(r.filePath);
   return { path: r.filePath, name: path.basename(r.filePath), kept: kept && path.basename(kept) };
@@ -217,21 +278,27 @@ ipcMain.handle("file:save-as", async (e, suggested, text) => {
 /* ---- exports: DXF, SVG, BOM, tech pack, print files, the bug report: asked where, then written ----
    In a browser these are downloads; here the user picks the place. Resolves to { path, name }, or null if cancelled. */
 const KINDS = { dxf: "DXF drawing", svg: "SVG picture", png: "PNG picture", pdf: "PDF document", html: "Web page", xml: "XML file", json: "JSON file", txt: "Text file", pdraft: "Pattern project", plt: "HP-GL plotter file", obj: "OBJ model" };
-function askWhere(suggested) {
-  const ext = (path.extname(suggested).slice(1) || "").toLowerCase();
-  return dialog.showSaveDialog(win, { defaultPath: suggested, filters: [...(ext ? [{ name: KINDS[ext] || ext.toUpperCase() + " file", extensions: [ext] }] : []), { name: "All files", extensions: ["*"] }] })
-    .then((r) => (r.canceled || !r.filePath ? null : r.filePath));
+function askWhere(channel, from, dir) {
+  const suggested = GUARD.safeName(from, "export.txt"), ext = GUARD.extOf(suggested), known = GUARD.WRITES.has(ext);
+  return dialog.showSaveDialog(win, { defaultPath: dir ? path.join(dir, suggested) : suggested, filters: [...(known ? [{ name: KINDS[ext] || ext.toUpperCase() + " file", extensions: [ext] }] : []), { name: "All files", extensions: ["*"] }] })
+    .then((r) => (r.canceled || !r.filePath ? null : writable(channel, r.filePath)));
 }
 let lastExport = null;
-ipcMain.handle("file:export", async (e, suggested, data) => {
-  const file = await askWhere(String(suggested || "export"));
-  if (!file) return null;
-  writeAtomic(file, typeof data === "string" ? data : Buffer.from(data));
+function exported(file) {
   lastExport = file;
+  if (!/\.pdraft$/i.test(file)) return;
+  saved = [file, ...saved.filter(p => p !== file)].slice(0, 500);
+  try { writeAtomic(SAVED, JSON.stringify(saved)); } catch (e) {}
+}
+handle("file:export", "s d", async (suggested, data) => {
+  const file = await askWhere("file:export", suggested);
+  if (!file) return null;
+  writeAtomic(file, GUARD.dataOf(data));
+  exported(file);
   return { path: file, name: path.basename(file) };
 });
 // (Round r29) the Render workspace's Show in Saved Folder: the file an export last wrote, no other path
-ipcMain.handle("file:show-saved", () => { if (lastExport) shell.showItemInFolder(lastExport); return !!lastExport; });
+handle("file:show-saved", "", () => { if (lastExport) shell.showItemInFolder(lastExport); return !!lastExport; });
 /* (POST8, roadmap 2.F1) the Render workspace's File Path: a folder chosen here, where Save writes a render without asking. The shell keeps it
    (render-folder.json in this app's data folder, beside store/), never the page: a path names the user's own folders, and the page sees only
    the folder's last name. A folder that is gone is no folder: Save asks again. */
@@ -243,23 +310,34 @@ function renderDir() {
   } catch (e) { return null; }
 }
 const renderDirInfo = () => { const p = renderDir(); return p ? { name: path.basename(p) || p } : null; };
-ipcMain.handle("render:folder", () => renderDirInfo());
-ipcMain.handle("render:folder-choose", async () => {
+// (Round r37) the folder written into without asking: one a person picked, or saved into through a dialog, in this session
+let renderPicked = null;
+handle("render:folder", "", () => renderDirInfo());
+handle("render:folder-choose", "", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Where renders are saved", properties: ["openDirectory", "createDirectory"] });
   if (r.canceled || !r.filePaths || !r.filePaths[0]) return renderDirInfo();
   writeAtomic(renderDirFile(), JSON.stringify({ path: r.filePaths[0] }));
+  renderPicked = r.filePaths[0];
   return renderDirInfo();
 });
-ipcMain.handle("render:folder-clear", () => { writeAtomic(renderDirFile(), JSON.stringify({ path: null })); return null; });
+handle("render:folder-clear", "", () => { writeAtomic(renderDirFile(), JSON.stringify({ path: null })); renderPicked = null; return null; });
 // a render written into that folder under its own name (no folder of its own in it), "-2", "-3" … when one of that name is there; null without a folder
-ipcMain.handle("render:save", (e, name, data) => {
+handle("render:save", "s d", async (name, data) => {
   const dir = renderDir();
   if (!dir) return null;
-  const clean = path.basename(String(name || "render.png")).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_") || "render.png", ext = path.extname(clean), stem = clean.slice(0, clean.length - ext.length);
+  const clean = GUARD.safeName(name, "render.png"), ext = path.extname(clean), stem = clean.slice(0, clean.length - ext.length);
+  if (!GUARD.RENDERS.has(GUARD.extOf(clean))) throw notPicked("render:save", "only a render is saved there");
   let file = path.join(dir, clean);
-  for (let k = 2; fs.existsSync(file) && k < 10000; k++) file = path.join(dir, stem + "-" + k + ext);
-  writeAtomic(file, typeof data === "string" ? data : Buffer.from(data));
-  lastExport = file;
+  for (let k = 2; fs.existsSync(file); k++) { if (k >= 10000) throw new Error("too many files of that name"); file = path.join(dir, stem + "-" + k + ext); }
+  if (renderPicked !== dir) {
+    // (Round r37) the first save of a session into a folder kept from an earlier one asks, in that folder
+    const asked = await askWhere("render:save", path.basename(file), dir);
+    if (!asked) return { canceled: true };
+    if (path.dirname(asked) === dir) renderPicked = dir;
+    file = asked;
+  }
+  writeAtomic(file, GUARD.dataOf(data));
+  exported(file);
   return { path: file, name: path.basename(file) };
 });
 /* (Round LIB-1 / C, the library's + ▸ Add Folder…) folders on disk the library reads: their paths kept here (library-folders.json in this app's
@@ -287,16 +365,33 @@ function libFileKind(file) {
   if (g && g[1] === "library-item") return k && ["fabric", "button", "buttonhole", "topstitch", "puckering", "trim", "zipper"].includes(k[1]) ? k[1] : "";
   return /"pieces"\s*:/.test(head) || !g ? "garment" : "";
 }
-ipcMain.handle("lib:folders", () => libDirInfo());
-ipcMain.handle("lib:folder-add", async () => {
+// (Round r37) a folder's files are read once a person picked it, or said yes to the shell's own question, in this session
+const libAllowed = new Set();
+let libAsk = null;
+async function libMayRead(dir) {
+  while (libAsk) await libAsk;                             // (one question at a time)
+  if (libAllowed.has(dir)) return true;
+  let close;
+  libAsk = new Promise((r) => { close = r; });
+  try {
+    const r = await dialog.showMessageBox(win, { type: "question", buttons: ["Allow", "Cancel"], defaultId: 0, cancelId: 1, noLink: true, title: APP_NAME,
+      message: "Open files from the library folder “" + (path.basename(dir) || dir) + "”?", detail: dir + "\n\nAsked once each time Gusset runs." });
+    if (r.response !== 0) return false;
+    libAllowed.add(dir);
+    return true;
+  } finally { libAsk = null; close(); }
+}
+handle("lib:folders", "", () => libDirInfo());
+handle("lib:folder-add", "", async () => {
   const r = await dialog.showOpenDialog(win, { title: "A folder for the library", properties: ["openDirectory"] });
   if (r.canceled || !r.filePaths || !r.filePaths[0]) return libDirInfo();
   const p = r.filePaths[0];
+  libAllowed.add(p);
   writeAtomic(libDirsFile(), JSON.stringify([...libDirs().filter(x => x !== p), p]));
   return libDirInfo();
 });
-ipcMain.handle("lib:folder-remove", (e, id) => { writeAtomic(libDirsFile(), JSON.stringify(libDirs().filter(p => libDirId(p) !== id))); return libDirInfo(); });
-ipcMain.handle("lib:folder-files", (e, id) => {
+handle("lib:folder-remove", "s", (id) => { writeAtomic(libDirsFile(), JSON.stringify(libDirs().filter(p => libDirId(p) !== id))); return libDirInfo(); });
+handle("lib:folder-files", "s", (id) => {
   const dir = libDirOf(id);
   if (!dir || !isDir(dir)) return [];
   const out = [];
@@ -312,59 +407,96 @@ ipcMain.handle("lib:folder-files", (e, id) => {
 });
 // a file of a library folder: by its folder's id and its own name only (no path from the page reaches the disk)
 const libFileOf = (id, name) => { const dir = libDirOf(id), n = path.basename(String(name || "")); return dir && n && LIB_FILE_EXT.test(n) ? path.join(dir, n) : null; };
-ipcMain.handle("lib:folder-read", (e, id, name) => { const f = libFileOf(id, name); if (!f || !fs.statSync(f).isFile()) throw new Error("not a file of a library folder"); return fs.readFileSync(f); });
-ipcMain.handle("lib:folder-show", (e, id, name) => { const f = libFileOf(id, name); if (!f || !fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; });
+handle("lib:folder-read", "s s", async (id, name) => {
+  const dir = libDirOf(id), f = libFileOf(id, name);
+  // (a name the folder really lists, and no link out of it)
+  if (!dir || !f || !fs.readdirSync(dir).includes(path.basename(f))) throw notPicked("lib:folder-read", "not a file of a library folder");
+  if (!(await libMayRead(dir))) throw notPicked("lib:folder-read", "the folder was not allowed");
+  const s = fs.lstatSync(f);
+  if (!s.isFile() || s.size > LIB_FILE_MAX) throw notPicked("lib:folder-read", "not a file of a library folder");
+  return fs.readFileSync(f);
+});
+handle("lib:folder-show", "s s", (id, name) => { const f = libFileOf(id, name); if (!f || !fs.existsSync(f)) return false; shell.showItemInFolder(f); return true; });
 // (Round LIB-1 / C, Default Files ▸ the picture beside a saved project) <name>.png beside a .pdraft this shell has just written (Save, Save As,
 // or an export such as Save to Library's file): no other place
-ipcMain.handle("file:png-beside", (e, file, data) => {
-  if (typeof file !== "string" || !/\.pdraft$/i.test(file) || !(granted.has(file) || file === lastExport)) throw new Error("only beside a file just saved");
-  const png = file.replace(/\.pdraft$/i, ".png");
-  writeAtomic(png, Buffer.from(data));
+const ownPng = new Set();                                  // (Round r37) the pictures this session wrote, or was told to replace
+const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+handle("file:png-beside", "s b", async (file, data) => {
+  if (!/\.pdraft$/i.test(file) || !(granted.has(file) || file === lastExport)) throw notPicked("file:png-beside", "only beside a file just saved");
+  const png = file.replace(/\.pdraft$/i, ".png"), pic = GUARD.dataOf(data);
+  if (!pic.subarray(0, 8).equals(PNG_HEAD)) throw notPicked("file:png-beside", "that is no PNG picture");
+  if (!ownPng.has(png) && fs.existsSync(png)) {
+    const r = await dialog.showMessageBox(win, { type: "question", buttons: ["Replace", "Keep It"], defaultId: 1, cancelId: 1, noLink: true, title: APP_NAME,
+      message: "Replace the picture " + path.basename(png) + "?", detail: png + "\n\nThe picture beside a saved project is written under this name." });
+    if (r.response !== 0) return null;
+  }
+  writeAtomic(png, pic);
+  ownPng.add(png);
   return { path: png, name: path.basename(png) };
 });
 // (Round BETA8-1 / K) the library's Show in Explorer: only an absolute path to a .pdraft file that is there; nothing is read or opened
-ipcMain.handle("file:show", (e, p) => {
-  if (typeof p !== "string" || !path.isAbsolute(p) || !/\.pdraft$/i.test(p)) return false;
+// (Round r37) and only one the shell itself knows (saved, exported or recent): no other path is even looked at (a share would be asked)
+handle("file:show", "s", (p) => {
+  if (!/\.pdraft$/i.test(p) || !(granted.has(p) || recent.includes(p) || saved.includes(p))) { refuse("file:show", "not a file this shell saved"); return false; }
   try { if (!fs.statSync(p).isFile()) return false; } catch (err) { return false; }
   shell.showItemInFolder(p);
   return true;
 });
 // the page's print file (sheets sized in mm, an @page rule) made into a PDF of the same size by Chromium's own PDF writer
-async function htmlToPdf(html) {
-  const file = path.join(app.getPath("temp"), "pdraft-pdf-" + Date.now() + ".html");
+/* (Round r37) the sheets are the page's text, so their window may fetch nothing: no script, a session of its own that answers only
+   for the sheets' own file and pictures inside it (a frame or a picture naming another file of the disk would be printed). */
+const sheetFiles = new Set();
+let sheetSes = null;
+function sheetSession() {
+  if (sheetSes) return sheetSes;
+  sheetSes = session.fromPartition("gusset-sheets");
+  sheetSes.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^data:/i.test(d.url) && d.url !== "about:blank" && ![...sheetFiles].some(f => GUARD.sameFile(GUARD.fileOf(d.url), f)) }));
+  sheetSes.setPermissionRequestHandler((wc, p, done) => done(false));
+  sheetSes.setPermissionCheckHandler(() => false);
+  sheetSes.on("will-download", (e) => e.preventDefault());
+  return sheetSes;
+}
+async function withSheets(html, opts, work) {
+  const dir = fs.mkdtempSync(path.join(app.getPath("temp"), "pdraft-sheets-")), file = path.join(dir, "sheets.html");
   fs.writeFileSync(file, html);
-  const w = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } });
+  sheetFiles.add(file);
+  const w = new BrowserWindow({ show: false, ...opts, webPreferences: { session: sheetSession(), javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true } });
   try {
     await w.loadFile(file);
-    return await w.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } });
-  } finally { w.destroy(); fs.rmSync(file, { force: true }); }
+    lockDown(w.webContents);
+    return await work(w.webContents);
+  } finally {
+    w.destroy(); sheetFiles.delete(file);
+    try { fs.rmSync(file, { force: true }); fs.rmdirSync(dir); } catch (e) {}      // (only that file and its then empty folder)
+  }
 }
-ipcMain.handle("file:pdf", async (e, suggested, html) => {
-  const file = await askWhere(String(suggested || "pattern.pdf"));
+const htmlToPdf = (html) => withSheets(html, {}, (wc) => wc.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { top: 0, bottom: 0, left: 0, right: 0 } }));
+handle("file:pdf", "s t", async (suggested, html) => {
+  const file = await askWhere("file:pdf", suggested);
   if (!file) return null;
-  writeAtomic(file, await htmlToPdf(String(html)));
+  writeAtomic(file, await htmlToPdf(html));
   return { path: file, name: path.basename(file) };
 });
 /* Help ▸ Save Bug Report…: the text where the user chooses, and (if asked for) a copy of the open document beside it,
    under a name of its own that is never one already there, so no pattern file of the user's is written over. */
-ipcMain.handle("file:bug-report", async (e, suggested, text, doc) => {
-  const file = await askWhere(String(suggested || "bug-report.txt"));
+handle("file:bug-report", "s t b?", async (suggested, text, doc) => {
+  const file = await askWhere("file:bug-report", suggested);
   if (!file) return null;
-  writeAtomic(file, String(text));
+  writeAtomic(file, text);
   let copy = null;
   if (doc) {
     const base = file.replace(/\.[^.\\/]*$/, "") + " (document)";
     for (let n = 1; !copy; n++) { const c = base + (n > 1 ? " " + n : "") + ".pdraft"; if (!fs.existsSync(c)) copy = c; }
-    writeAtomic(copy, Buffer.from(doc));
+    writeAtomic(copy, GUARD.dataOf(doc));
   }
   return { path: file, name: path.basename(file), copy: copy && path.basename(copy) };
 });
 
 /* ---- the clipboard, the build's facts, the feedback link ---- */
-ipcMain.handle("clipboard:write", async (e, text) => { await clipboard.writeText(String(text)); return true; });      // (a promise in newer Electron)
-ipcMain.handle("app:info", () => INFO);
+handle("clipboard:write", "t", async (text) => { await clipboard.writeText(text); return true; });      // (a promise in newer Electron)
+handle("app:info", "", () => INFO);
 // only the one link in config.js is opened, and only a web page or a mail: the page cannot open anything else
-ipcMain.handle("feedback:open", async () => {
+handle("feedback:open", "", async () => {
   const url = CONFIG.feedbackUrl;
   if (!/^(https:\/\/|mailto:)/i.test(url)) throw new Error("no feedback link is set in config.js");
   await shell.openExternal(url);
@@ -374,24 +506,59 @@ ipcMain.handle("feedback:open", async () => {
 // r28), else the configured source's release page, is the one other link the shell opens
 const UPDATES = require("./updates.js").make({ app, env: process.env, platform: process.platform, meta: META, downloadPage: CONFIG.downloadUrl,
   send: (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); }, openExternal: (u) => shell.openExternal(u) });
-ipcMain.handle("updates:state", () => UPDATES.state());
-ipcMain.handle("updates:check", () => UPDATES.check());
-ipcMain.handle("updates:download", () => UPDATES.download());
-ipcMain.handle("updates:install", () => UPDATES.install());
-ipcMain.handle("updates:page", () => UPDATES.openPage());
+handle("updates:state", "", () => UPDATES.state());
+handle("updates:check", "", () => UPDATES.check());
+handle("updates:download", "", () => UPDATES.download());
+handle("updates:install", "", () => UPDATES.install());
+handle("updates:page", "", () => UPDATES.openPage());
 // (a Mac) the text-field commands an Edit menu would give, for the text field that has the focus
 const EDITS = ["copy", "cut", "paste", "selectAll", "undo", "redo"];
-ipcMain.on("edit", (e, what) => { if (EDITS.includes(what)) e.sender[what](); });
+// (Round r37) paste hands the clipboard to the page: only straight after a person's own Cmd+V
+let pasteKeyAt = -1e9;
+listen("edit", "s", (e, what) => {
+  if (!MAC || !EDITS.includes(what)) return refuse("edit", "no such command here");
+  if (what === "paste") { const fresh = Date.now() - pasteKeyAt < 1000; pasteKeyAt = -1e9; if (!fresh) return refuse("edit", "no paste key was pressed"); }
+  e.sender[what]();
+});
 
-// a pattern file named on the command line: a double-click, "Open with", or a file dropped on the exe
-const fileArg = (argv) => argv.slice(1).find(a => /\.(pdraft|json|dxf|zprj|zpac)$/i.test(a) && !a.startsWith("-") && fs.existsSync(a) && fs.statSync(a).isFile());
-// (a Mac hands a double-clicked file to the app as an event, not on the command line; it can come before the window)
-let loaded = false, early = null;
-app.on("open-file", (e, file) => { e.preventDefault(); if (win && loaded) { if (!TEST_WIN) { if (win.isMinimized()) win.restore(); win.focus(); } handOver(file); } else early = file; });
-function handOver(file) {
-  if (!file || !win) return;
-  try { win.webContents.send("open-file", readFile(path.resolve(file))); }
-  catch (err) { dialog.showErrorBox("Couldn't open the file", file + "\n\n" + err.message); }
+// the files named on a command line: a double-click, "Open with", files dropped on the exe (Windows, Linux), a second launch
+// (Round r38: every one of them, where only the first was taken; GUARD.handedFiles())
+const isFileHere = (p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } };
+const fileArgs = (argv, cwd) => GUARD.handedFiles(argv, isFileHere, cwd, !!process.defaultApp);      // (run from source: the first argument is the app itself)
+/* (a Mac hands each file to the app as an event of its own, not on the command line, and they can come before the window. Round r38:
+   the events of one double-click or drop come within moments of each other, so they are gathered and handed over together.
+   Not tested on a Mac: written to the same rule as Windows) */
+let loaded = false, early = [];
+const MAC_GATHER = 300;
+let macFiles = [], macTimer = null;
+app.on("open-file", (e, file) => {
+  e.preventDefault();
+  macFiles.push(file);
+  clearTimeout(macTimer);
+  macTimer = setTimeout(() => {
+    const files = macFiles.splice(0);
+    if (win && loaded) { if (!TEST_WIN) { if (win.isMinimized()) win.restore(); win.focus(); } handOver(files); } else early.push(...files);
+  }, MAC_GATHER);
+});
+/* The files handed over go to the page. One file as it always went (the page opens it as File ▸ Open does). Several (Round r38) as
+   a list, each read here or named with why it is not, and the page takes them as it takes several files dropped on its window
+   (Round r36): the first project opened, every DXF imported, one box naming each file and what was done. Each file read counts as
+   picked by the person (readFile() → remember()), as a file the system hands over always did. */
+function handOver(files) {
+  if (!win) return;
+  const list = [];
+  for (const f of files || []) if (f && !list.some(g => same(g, f))) list.push(f);
+  if (!list.length) return;
+  const plan = GUARD.handedPlan(list);
+  if (plan.length === 1 && !plan[0].why) {
+    try { win.webContents.send("open-file", readFile(plan[0].path)); }
+    catch (err) { dialog.showErrorBox("Couldn't open the file", plan[0].path + "\n\n" + err.message); }
+    return;
+  }
+  win.webContents.send("open-file", plan.map((x) => {
+    if (x.why) return { name: x.name, failed: x.why };
+    try { return readFile(x.path); } catch (err) { return { name: x.name, failed: "could not be read (" + (err.code || err.message) + ")" }; }
+  }));
 }
 
 /* ---- printing ----
@@ -400,18 +567,10 @@ function handOver(file) {
    out for. Nothing is scaled to fit, so a millimetre in the drawing is a millimetre
    on paper and the 50 mm check line on the first sheet holds.
    pw, ph = the sheet in mm, as printPlan() worked it out. Resolves to "" or why it failed. */
-ipcMain.handle("print", async (e, html, pw, ph) => {
-  const file = path.join(app.getPath("temp"), "pdraft-print-" + Date.now() + ".html");
-  fs.writeFileSync(file, html);
-  const w = new BrowserWindow({ show: false, parent: win, webPreferences: { javascript: false, sandbox: true } });
-  try {
-    await w.loadFile(file);
-    return await new Promise((done) => w.webContents.print({
-      silent: false, printBackground: true, scaleFactor: 100, margins: { marginType: "none" },
-      landscape: pw > ph, pageSize: { width: Math.round(Math.min(pw, ph)*1000), height: Math.round(Math.max(pw, ph)*1000) },   // microns
-    }, (ok, why) => done(ok ? "" : String(why || "failed"))));
-  } finally { w.destroy(); fs.rmSync(file, { force: true }); }
-});
+handle("print", "t n n", (html, pw, ph) => withSheets(html, { parent: win }, (wc) => new Promise((done) => wc.print({
+  silent: false, printBackground: true, scaleFactor: 100, margins: { marginType: "none" },
+  landscape: pw > ph, pageSize: { width: Math.round(Math.min(pw, ph)*1000), height: Math.round(Math.max(pw, ph)*1000) },   // microns
+}, (ok, why) => done(ok ? "" : String(why || "failed"))))));
 
 /* ---- the start-up splash (Round r24; Round r32: until the program is fully ready) ----
    A small window of its own (drafter/splash.html: the mark sewing itself together), the first thing made once the app can
@@ -475,10 +634,9 @@ function showSplash() {
   splash = new BrowserWindow({
     width: 260, height: 240, center: true, frame: false, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: !TEST_WIN, show: !TEST_WIN, focusable: !TEST_WIN, backgroundColor: "#1F1F1F", title: APP_NAME,      // (0o: a check's never shown)
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: false },
   });
-  splash.webContents.on("will-navigate", (e) => e.preventDefault());
-  splash.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  lockDown(splash.webContents);
   splash.on("closed", () => { splash = null; mark("splashGone"); startLog(); });      // (POST8 batch 0r) written: the log was last written as the page's window showed, a moment before
   splash.once("show", () => mark("splashShown"));
   splash.webContents.once("did-finish-load", () => mark("splashLoaded"));
@@ -499,36 +657,74 @@ function pageUp(w, late) {
 }
 
 /* ---- the window ---- */
+/* (Round r37) No window of this app goes anywhere or opens another. A link to the program's own site (config.js) that the page's
+   window asks to open goes to the system's browser (outside); every other is refused and logged. */
+function lockDown(wc, outside) {
+  const stop = (e) => { e.preventDefault(); refuse("navigation", "left where it is"); };
+  wc.on("will-navigate", stop);
+  wc.on("will-redirect", stop);
+  wc.on("will-frame-navigate", (e) => { if (!e.isMainFrame && e.url !== "about:srcdoc" && e.url !== "about:blank") stop(e); });      // (the main frame's is will-navigate's)
+  wc.on("will-attach-webview", (e) => e.preventDefault());
+  wc.setWindowOpenHandler(({ url }) => {
+    const to = outside ? GUARD.outsideLink(url, [CONFIG.downloadUrl, CONFIG.feedbackUrl]) : null;
+    if (to) shell.openExternal(to).catch(() => {});
+    else refuse("window.open", "not the program's site");
+    return { action: "deny" };
+  });
+}
+/* (Round r37) The page's session: requests only for the program's own files and what is in the page's memory (a file: page could
+   otherwise load any file of the disk or of a share, and the CSP's 'self' is every file there); the permissions the program uses and no
+   other; no download (every save goes through a dialog of the shell's). The updater has a session of its own. */
+function sessionSetup() {
+  const ses = session.defaultSession, dir = path.dirname(PAGE), dev = !app.isPackaged;
+  ses.webRequest.onBeforeRequest((d, done) => {
+    const ok = GUARD.pageMay(d.url, dir, dev);
+    if (!ok) refuse("request", "not the program's own file (" + String(d.url).split(":")[0].slice(0, 20) + ")");
+    done({ cancel: !ok });
+  });
+  const may = (p) => p === "serial" || p === "clipboard-sanitized-write";      // the plotter's port, Copy Current Image
+  const ours = (wc) => !wc || (!!win && !win.isDestroyed() && wc === win.webContents);
+  ses.setPermissionRequestHandler((wc, p, done) => { const ok = may(p) && ours(wc); if (!ok) refuse("permission", String(p)); done(ok); });
+  ses.setPermissionCheckHandler((wc, p) => may(p) && ours(wc));
+  ses.on("will-download", (e) => { e.preventDefault(); refuse("download", "saves go through the dialogs"); });
+}
 /* (Round BETA8-1 / C2, roadmap 1.H18: the Plotter box's Port) The page plots to a serial port through the browser's Web Serial: asked for
    a port, Chromium lets the shell choose; the shell hands the list to the page, which shows it, and the one picked (or none) comes back.
-   Only serial ports are allowed to the page; nothing else about devices or permissions changes. */
-let serialPick = null;
+   Only a serial port a person chose is the page's (Round r37: no handler that allows it every port; the choice itself is the grant). */
+let serialPick = null, serialIds = new Set();
 function serialSetup(w) {
   const ses = w.webContents.session;
   ses.on("select-serial-port", (event, list, wc, callback) => {
     event.preventDefault();
     if (serialPick) serialPick("");
     serialPick = callback;
+    serialIds = new Set((list || []).map(p => p.portId));
     wc.send("serial-ports", (list || []).map(p => ({ id: p.portId, name: String(p.displayName || p.portName || p.portId) })));
   });
-  ses.setDevicePermissionHandler((d) => d.deviceType === "serial");
 }
-ipcMain.handle("serial:pick", (e, id) => { const cb = serialPick; serialPick = null; if (cb) cb(typeof id === "string" ? id : ""); return !!cb; });
+handle("serial:pick", "s?", (id) => {
+  const cb = serialPick, ok = !!id && serialIds.has(id);
+  serialPick = null; serialIds = new Set();
+  if (id && !ok) refuse("serial:pick", "not a port that was offered");
+  if (cb) cb(ok ? id : "");
+  return !!cb;
+});
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 720, minHeight: 480, backgroundColor: "#2b2b2d", title: APP_NAME + TITLE_TAIL,
     show: !splash && !TEST_WIN,                                      // (with the splash: shown when the page is ready, pageUp(); a check's: see TEST_WIN)
     ...(TEST_WIN ? { paintWhenInitiallyHidden: true, skipTaskbar: TEST_WIN === "hidden" } : {}),
     // the developer tools only when run from source (npm start, F12); a built app has none
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged, ...TEST_WEB },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, webviewTag: false, devTools: !app.isPackaged, ...TEST_WEB },
     // run from source, the window shows the app's icon (Electron's own otherwise); a built app has it in the executable
     ...(app.isPackaged ? {} : { icon: path.join(__dirname, "icons", process.platform === "win32" ? "icon.ico" : "png/256x256.png") }),
   });
   win.on("page-title-updated", (e, title) => { e.preventDefault(); win.setTitle(title + TITLE_TAIL); });
   // the page is the whole app: it never navigates away or opens windows (a file dropped on it would otherwise replace it)
-  win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  serialSetup(win);                                                // (Round BETA8-1 / C2) the Plotter box's serial port
+  lockDown(win.webContents, true);
+  try { win.webContents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp"); } catch (e) {}
+  if (MAC) win.webContents.on("before-input-event", (e, k) => { if (k.type === "keyDown" && k.meta && String(k.key).toLowerCase() === "v") pasteKeyAt = Date.now(); });
+  serialSetup(win);                                               // (Round BETA8-1 / C2) the Plotter box's serial port
   // the page blocks closing when its autosave failed; a browser asks, Electron would just refuse to close
   win.webContents.on("will-prevent-unload", (e) => {
     const leave = dialog.showMessageBoxSync(win, { type: "warning", buttons: ["Close anyway", "Stay"], defaultId: 1, cancelId: 1,
@@ -536,11 +732,11 @@ function createWindow() {
     if (leave) e.preventDefault();
   });
   if (!app.isPackaged) win.webContents.on("before-input-event", (e, k) => { if (k.type === "keyDown" && k.key === "F12") win.webContents.toggleDevTools(); });
-  win.webContents.once("did-finish-load", () => { loaded = true; handOver(fileArg(process.argv) || early); early = null; });
+  win.webContents.once("did-finish-load", () => { loaded = true; handOver([...fileArgs(process.argv), ...early]); early = []; });
   win.on("closed", () => { win = null; loaded = false; });
   if (splash) {
     const w = win, late = setTimeout(() => pageUp(w, true), SPLASH_LATE);
-    const ready = (e) => { if (e.sender !== w.webContents) return; ipcMain.removeListener("app:ready", ready); clearTimeout(late); mark("pageReady"); startLog(); pageUp(w, false); };
+    const ready = (e, ...args) => { if (whyNot(e, "", args)) return; ipcMain.removeListener("app:ready", ready); clearTimeout(late); mark("pageReady"); startLog(); pageUp(w, false); };
     ipcMain.on("app:ready", ready);
   }
   win.once("show", () => { mark("mainShown"); startLog(); });
@@ -589,11 +785,12 @@ function bringOver() {
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  // a second launch (double-clicking another file) hands its file to the window that is already open
-  app.on("second-instance", (e, argv) => {
+  // a second launch (double-clicking another file, or several) hands its files to the window that is already open
+  // (Round r38: all of them; a relative path is the second launch's, so it is read from that launch's folder)
+  app.on("second-instance", (e, argv, cwd) => {
     if (!win) return;
     if (!TEST_WIN) { if (win.isMinimized()) win.restore(); win.focus(); }      // (0o) a check's window never comes to the front
-    handOver(fileArg(argv));
+    handOver(fileArgs(argv, cwd));
   });
   app.whenReady().then(() => {
     // Windows and Linux: no menu bar, and with it none of its shortcuts: the page's own menu bar is the only one, and Ctrl+R
@@ -604,6 +801,7 @@ else {
     mark("ready");
     Menu.setApplicationMenu(MAC ? macMenu() : null);
     bringOver(); mark("broughtOver");
+    sessionSetup();                                          // (Round r37) before the first window loads anything
     showSplash(); mark("splashMade");
     loadLists(); mark("lists");
     createWindow(); mark("mainMade");

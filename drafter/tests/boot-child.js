@@ -57,7 +57,8 @@ function el(id) {
 // the right-click menu as a page has it: emptied when its HTML is set to nothing (menuRows() fills it so, again and again)
 { const m = el("menu"); let html = ""; Object.defineProperty(m, "innerHTML", { get: () => html, set: (v) => { html = String(v); if (!html) m.children.length = 0; } }); }
 // the stand-in for the desktop shell. Its promises settle at once, so a script can read the outcome on the next line.
-const now = (v) => ({ then(f) { return now(f(v)); }, catch() { return this; } });
+// (Round r37: as a promise does, what f returns is waited for when it is one itself: Save's Save As when the shell asks)
+const now = (v) => ({ then(f) { const r = f(v); return r && typeof r.then === "function" ? r : now(r); }, catch() { return this; } });
 const failed = (msg) => ({ then() { return this; }, catch(f) { f(new Error("Error invoking remote method 'x': Error: " + msg)); return now(); } });
 const dk = opt.desktop === true ? {} : opt.desktop;
 const desk = dk && { store: new Map(Object.entries(dk.store || {})), files: new Map(Object.entries(dk.files || {})), calls: [], dialog: null, recent: [], onFile: null };
@@ -70,9 +71,9 @@ const desktop = desk && {
   store: { getItem: (k) => (desk.store.has(k) ? desk.store.get(k) : null), setItem: (k, v) => { desk.store.set(k, String(v)); },
     removeItem: (k) => { desk.store.delete(k); }, where: (k) => "C:\\data\\" +k.replace("pdraft:doc", "autosave") + ".json" },
   open: () => { desk.calls.push(["open"]); const p = desk.dialog; return now(p ? handed(p) : null); },
-  openRecent: (p) => { desk.calls.push(["openRecent", p]); return desk.files.has(p) ? now(handed(p)) : failed("ENOENT: no such file"); },
-  recent: () => now(desk.recent),
-  save: (p, text) => { desk.calls.push(["save", p]); if (dk.readonly) return failed("EPERM: operation not permitted"); const kept = keep(p, text); desk.files.set(p, text); return now({ path: p, name: base(p), kept }); },
+  // (Round r37) the shell's own Recent menu: desk.pick is what a person clicks in it (null: closed)
+  recentMenu: (x, y) => { desk.calls.push(["recentMenu", x, y]); const p = desk.pick; return now(!p ? null : desk.files.has(p) ? handed(p) : { failed: "ENOENT: no such file" }); },
+  save: (p, text) => { desk.calls.push(["save", p]); if (dk.notPicked) return now({ ask: true }); if (dk.readonly) return failed("EPERM: operation not permitted"); const kept = keep(p, text); desk.files.set(p, text); return now({ path: p, name: base(p), kept }); },
   saveAs: (sug, text) => { desk.calls.push(["saveAs", sug]); const p = desk.dialog; if (!p) return now(null); const kept = keep(p, text); desk.files.set(p, text); return now({ path: p, name: base(p), kept }); },
   onOpenFile: (f) => { desk.onFile = f; },
   print: (html, pw, ph) => { desk.calls.push(["print", pw, ph, html.length > 0]); return now(""); },
@@ -114,7 +115,7 @@ src = src.replace("function askModal(title, text, buttons, opts) {", "function a
 if (opt.skipCheckDoc) src = src.replace("function checkDoc(pieces, seams) {", "function checkDoc(pieces, seams) { return;");
 const winKeys = [], winOn = {};
 const ctx = {
-  TOOL_REGISTRY: require("../drafter-tools.js"), SIM3D: require("../drafter-sim.js"), ZPRJ: require("../zprj-import.js"), PATTERN_BLOCKS: require("../blocks/blocks.js"), PATTERN_EXAMPLES: require("../examples/examples.js"), PDRAFT_CONFIG: require("../config.js"), Float32Array, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, Int8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, Infinity, NaN, isNaN, Symbol, Promise, WeakMap, Math, JSON, Map, Set, Array, Object, Number, String, Error, Proxy, Date, isFinite, parseFloat, encodeURIComponent,
+  SAFE_HTML: require("../safe-html.js"), TOOL_REGISTRY: require("../drafter-tools.js"), SIM3D: require("../drafter-sim.js"), ZPRJ: require("../zprj-import.js"), PATTERN_BLOCKS: require("../blocks/blocks.js"), PATTERN_EXAMPLES: require("../examples/examples.js"), PDRAFT_CONFIG: require("../config.js"), Float32Array, Float64Array, Int32Array, Uint32Array, Uint16Array, Uint8Array, Int8Array, ArrayBuffer, DataView, TextEncoder, TextDecoder, Infinity, NaN, isNaN, Symbol, Promise, WeakMap, Math, JSON, Map, Set, Array, Object, Number, String, Error, Proxy, Date, isFinite, parseFloat, encodeURIComponent,
   console: { log() {}, warn: (m) => warnings.push(String(m)), error: (m) => errors.push(String(m)) },
   document: { getElementById: el, createElement: () => el("new" + Math.random()), querySelectorAll: () => [], querySelector: () => null, body: el("body") },
   window: { devicePixelRatio: 1, innerWidth: 1200, innerHeight: 900, addEventListener(type, f) { if (type === "keydown") winKeys.push(f); else (winOn[type] = winOn[type] || []).push(f); }, removeEventListener() {}, ...(desktop ? { desktop } : {}) },
@@ -216,7 +217,8 @@ setImmediate(() => {
       app.menu.children.length = 0;
       try { app.showMenu({ clientX: sx, clientY: sy }); } finally { S.tool = was; }
       // "Row ▸ Sub ▸ …": a row with a submenu, then a row of that submenu, as deep as it goes
-      const [first, ...more] = name.split(" \u25b8 ");
+      // (Round r37, changed on purpose: a row's name is text escaped into the row's markup, so it is looked for as written there)
+      const [first, ...more] = name.split(" \u25b8 ").map(ctx.SAFE_HTML.escapeHtml);
       const it = app.menu.children.find(c => typeof c.onclick === "function" && c.innerHTML.includes("<span>" + first + "</span>"));
       if (!it) throw new Error("no menu item '" + first + "' at " + sx + "," + sy);
       it.onclick({ stopPropagation() {} });

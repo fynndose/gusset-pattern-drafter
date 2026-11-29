@@ -309,7 +309,7 @@ test("r30 / 5: Trace, Shape mode: a right-click on an internal line gives Cut an
     A.internals.push(app.mkShape([{x:300,y:100},{x:300,y:400}], false));                                      // an open line right across
     A.internals.push(app.mkShape([{x:150,y:150},{x:250,y:150},{x:250,y:250},{x:150,y:250}], true));            // a closed shape
     S.pieces.push(A); app.commit(); S.undo.length = 0;
-    const out = {}, rows = () => app.menu.children.map(c => String(c.innerHTML).replace(/<[^>]+>/g, "|").split("|").filter(Boolean)[0]).filter(Boolean);
+    const out = {}, rows = () => app.menu.children.map(c => String(c.innerHTML).replace(/<[^>]+>/g, "|").replace(/&amp;/g, "&").split("|").filter(Boolean)[0]).filter(Boolean);      // (Round r37, on purpose: a row's name is escaped in its markup, so its & is read back)
     app.setTool("trace"); app.ev("setTraceMode")("shape");
     const area0 = app.ev("clothArea")(A), tri0 = app.ev("pieceMesh3")(A, 20).tri.length;
     // the closed shape: Convert to Hole

@@ -651,7 +651,7 @@ test("BETA8-1 / L 1.T61 3.B1: the pattern menu has the tabs All / Edit / Pattern
   const o = boot({ freshUnbuilt: true, script: DOC + `
     S.view = { s: 1, x: 100, y: 100 }; app.ev("draw")();      // (the patterns' pick grid follows the view at the next draw)
     const at = (x, y) => app.toS({ x, y });
-    const words = (el) => el.children.filter(c => c.className !== "msearch" && c.className !== "mtabs").map(c => c.className === "sep" ? "—" : c.className === "hd" ? "# " + c.innerHTML.replace(/<[^>]*>/g, "") : (/ sub/.test(c.className) ? "  " : "") + c.innerHTML.replace(/<span class="k">.*?<.span>/, "").replace(/<[^>]*>/g, ""));
+    const words = (el) => el.children.filter(c => c.className !== "msearch" && c.className !== "mtabs").map(c => c.className === "sep" ? "—" : c.className === "hd" ? "# " + c.innerHTML.replace(/<[^>]*>/g, "") : (/ sub/.test(c.className) ? "  " : "") + c.innerHTML.replace(/<span class="k">.*?<.span>/, "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&"));      // (Round r37, on purpose: a row's name is escaped in its markup, so its & is read back)
     const open = () => { const s = at(100, 100); app.setTool("transform_pattern"); app.menu.children.length = 0; app.showMenu({ clientX: s.x, clientY: s.y }); };
     const tabs = () => app.menu.children.find(c => c.className === "mtabs");
     open();

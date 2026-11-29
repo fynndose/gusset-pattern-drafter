@@ -124,7 +124,7 @@ var TOOL_REGISTRY = (function () {
     ["fasten2d", "Fasten Button", "", "button2", "built", "button+check", "Fasten a button to a buttonhole."],
     ["set_sublayer", "Set Sublayer", "", "layer", "built", "layers", "Say which of two patterns lies on top in 3D."],
     ["fill", "Fill", "", "layer", "built", "puff", "Give a pattern filling: click it, set how full."],
-    ["pattern_drafter", "Pattern Drafter", "", "drafter", "partly", "blocks", "Draft a block from measurements.", { via: "Here it is File ▸ New Block… (one skirt block, placeholder values)." }],
+    ["pattern_drafter", "Pattern Drafter", "", "drafter", "partly", "blocks", "Draft a block from measurements.", { via: "Here it is File ▸ New Block… (one skirt block, placeholder values)." }],      // (this program's own tool, no other's: the button for the parametric workspace, P1; it opens New Block… until that is built)
     ["auto_fitting", "Auto Fitting", "", "drafter", "unbuilt", "body+check", "Refit patterns to a resized avatar."],
 
     // ---------------- 3D: simulate and select ----------------

@@ -23,8 +23,9 @@ contextBridge.exposeInMainWorld("desktop", {
   // null if the dialog was cancelled. What is saved is a pattern file's bytes. save: + kept, the name of the copy of a
   // version 11 original made just now ("<name>.v11.pdraft"), if one was.
   open: () => ipcRenderer.invoke("file:open"),
-  openRecent: (file) => ipcRenderer.invoke("file:open-recent", file),
-  recent: () => ipcRenderer.invoke("file:recent"),
+  // (Round r37) the shell's own menu of recent files at x, y: the file picked there (as open() gives it), { failed } or null. The page has no list and names no path.
+  // save: { ask: true } when the file was not picked in this session: the page then asks with saveAs
+  recentMenu: (x, y) => ipcRenderer.invoke("file:recent-menu", x, y),
   save: (file, text) => ipcRenderer.invoke("file:save", file, text),
   saveAs: (suggested, text) => ipcRenderer.invoke("file:save-as", suggested, text),
   onOpenFile: (f) => { onFile = f; for (const x of waiting.splice(0)) f(x); },

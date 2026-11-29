@@ -15,7 +15,8 @@ const test = (name, fn) => T.push({ name, fn });
 
 // the overlay's script run on a stand-in page: the splash element, timers that run when told, performance.now() as set
 function overlay(opts) {
-  const html = pageHTML(), code = pageScripts(html).find(s => !s.src && /gussetSplashEnd/.test(s.code)).code;
+  // (Round r37, changed on purpose: the lines are a file of their own, for the Content-Security-Policy)
+  const html = pageHTML(), code = pageScripts(html).find(s => s.src === "splash-end.js").code;
   const timers = [], marks = [], handlers = {};
   let now = opts.now || 0, removed = false;
   const el = { className: "", parentNode: { removeChild: () => { removed = true; el.parentNode = null; } }, addEventListener: (n, f) => { handlers[n] = f; } };
@@ -78,7 +79,8 @@ test("r24 splash, desktop: its own window, made after the old folder is brought 
   assert.ok(!/"ready-to-show", up/.test(MAIN) && !/SPLASH_FADE/.test(MAIN), "no longer shown at its first paint, no fade");
   assert.ok(/Math\.max\(0, SPLASH_MIN - \(Date\.now\(\) - splashAt\)\)/.test(MAIN), "kept up only as long as the shortest time, never longer");
   assert.ok(/skipTaskbar: true, alwaysOnTop: !TEST_WIN, show: !TEST_WIN, focusable: !TEST_WIN, backgroundColor: "#1F1F1F"/.test(MAIN))      // (POST8 batch 0o: on top and shown as before; never in a check's run, TEST_WIN);
-  assert.ok(/webPreferences: \{ contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false \}/.test(MAIN), "no preload, no bridge");
+  // (Round r37, changed on purpose: webSecurity said as well)
+  assert.ok(/webPreferences: \{ contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: false \}/.test(MAIN), "no preload, no bridge");
   const page = fs.readFileSync(path.join(ROOT, "drafter", "splash.html"), "utf8");
   assert.ok(page.includes("<body>") && !/onclick/.test(page), "(Round r32) a click no longer closes it: there would be nothing on the screen");
   assert.ok(page.includes('<source media="(prefers-reduced-motion: reduce)" srcset="assets/brand/gusset-mark.svg"><img src="assets/brand/gusset-mark-sewn.svg"'));
@@ -263,7 +265,7 @@ test("r24 installer and release files: per user, folder optional, both shortcuts
 test("r24 updates: a build under another name (the update test's) never looks into the old data folder; the shell opens only the configured release page", () => {
   // (r24 follow-up: told by its data folder, which is pinned: an app whose folder is not Gusset's)
   assert.ok(MAIN.includes('process.env.PDRAFT_USER_DATA || DATA_FOLDER !== "Gusset" ? null : path.join(APPDATA, MIGRATE.OLD_NAME)'));
-  for (const ch of ["updates:state", "updates:check", "updates:download", "updates:install", "updates:page"]) assert.ok(MAIN.includes('ipcMain.handle("' + ch + '"'), ch);
+  for (const ch of ["updates:state", "updates:check", "updates:download", "updates:install", "updates:page"]) assert.ok(MAIN.includes('handle("' + ch + '", ""'), ch);      // (Round r37, on purpose: through the bridge's one way in, with no argument from the page)
   assert.ok(/if \(!\/\^https\?:\\\/\\\/\/i\.test\(url\)\) throw/.test(fs.readFileSync(path.join(ROOT, "desktop", "updates.js"), "utf8")), "only a web page");
 });
 

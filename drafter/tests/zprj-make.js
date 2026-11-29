@@ -167,4 +167,13 @@ function zprj(patterns, opt) {
   return zip(outer, Buffer.from(" ZPRJ \u0000\u0002\u0003 header bytes in front of the archive "));
 }
 
-module.exports = { ints, seam, places, ruleTable, zprj, zpac, pac, pattern, zip, map, list, str, f32, u32, i32, v2, m3, bool, floats, ID, graphic, graphicStyle, printTexture, texture, png };
+// (Round r36) a Project (with Other Files) .zip holding one pattern file: the program's own reader wants each entry's CRC-32, which zip() leaves 0
+function bundle(name, data) {
+  const b = zip([{ name, data }]);
+  let c = 0xffffffff;
+  for (const x of data) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; }
+  c = (c ^ 0xffffffff) >>> 0;
+  b.writeUInt32LE(c, 14); b.writeUInt32LE(c, b.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]), 30 + Buffer.byteLength(name) + data.length) + 16);
+  return b;
+}
+module.exports = { bundle, ints, seam, places, ruleTable, zprj, zpac, pac, pattern, zip, map, list, str, f32, u32, i32, v2, m3, bool, floats, ID, graphic, graphicStyle, printTexture, texture, png };

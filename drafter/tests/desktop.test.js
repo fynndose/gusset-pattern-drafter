@@ -126,16 +126,28 @@ test("desktop: the file is remembered with its unsaved work, and a file handed o
 test("desktop: Recent lists the shell's files and opens the one clicked; a file that has gone is reported", () => {
   const r = boot({ desktop: { files: { [A]: doc("Recent one") } }, script: `
     const d = app.desk, out = {};
-    d.recent = [${JSON.stringify(A)}, "C:\\\\gone\\\\old.json"];
-    app.menu.children.length = 0; app.showRecentMenu(900, 300);
-    out.items = app.menu.children.map(c => [c.className, c.innerHTML.replace(/<[^>]+>/g, ""), c.title]);
-    app.menu.children[1].onclick(); out.opened = [S.pieces.map(p => p.name), app.title()];
-    app.menu.children[2].onclick(); out.gone = toasts[toasts.length-1];
+    // (Round r37, changed on purpose: the menu is the shell's own; the page is told only what was picked in it)
+    app.menu.children.length = 0;
+    const before = S.pieces.map(p => p.name).join();
+    d.pick = null; app.showRecentMenu(900, 300); out.items = [d.calls.slice(), app.menu.children.length, S.pieces.map(p => p.name).join() === before];
+    d.pick = ${JSON.stringify(A)}; app.showRecentMenu(900, 300); out.opened = [S.pieces.map(p => p.name), app.title()];
+    d.pick = "C:\\\\gone\\\\old.json"; app.showRecentMenu(900, 300); out.gone = toasts[toasts.length-1];
     return out;` });
   assert.deepStrictEqual(r.errors, []);
-  assert.deepStrictEqual(r.result.items, [["hd", "Recent files", ""], ["mi", "skirt.pdraft", A], ["mi", "old.json", "C:\\gone\\old.json"]]);
+  assert.deepStrictEqual(r.result.items, [[["recentMenu", 900, 300]], 0, true], "closed without a pick: nothing opened, no list in the page");
   assert.deepStrictEqual(r.result.opened, [["Recent one"], "skirt.pdraft \u2014 Gusset \u2013 Pattern Drafter"]);
   assert.strictEqual(r.result.gone, "Couldn't open: ENOENT: no such file");
+});
+
+test("desktop: (Round r37) Save of a file not picked in this session (recovered work's) asks with Save As, opening on its name", () => {
+  const r = boot({ desktop: { notPicked: true }, script: `
+    app.ev("setFile")(${JSON.stringify(A)});
+    app.desk.dialog = ${JSON.stringify(A)};
+    app.saveDoc(false);
+    return { calls: app.desk.calls.map(c => c[0] + " " + (c[1] || "")), title: app.title(), written: app.desk.files.has(${JSON.stringify(A)}) };` });
+  assert.deepStrictEqual(r.errors, []);
+  assert.deepStrictEqual(r.result.calls.filter(c => /^save/.test(c)), ["save " + A, "saveAs " + A]);
+  assert.ok(r.result.written && /^skirt\.pdraft/.test(r.result.title), JSON.stringify(r.result));
 });
 
 test("desktop: Print hands the pages and the sheet size to the shell; the 50 mm check line is 50 units of a millimetre viewBox", () => {

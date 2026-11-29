@@ -407,7 +407,8 @@ test("r29b / 3: Show in Saved Folder: on the toolbar only where there is a deskt
     });`;
   assert.strictEqual(boot({ blank: true, three: true, script }).result.button, false, "a browser has no folder to show");
   const main = fs.readFileSync(path.join(__dirname, "..", "..", "desktop", "main.js"), "utf8"), pre = fs.readFileSync(path.join(__dirname, "..", "..", "desktop", "preload.js"), "utf8");
-  assert.ok(/ipcMain\.handle\("file:show-saved", \(\) => \{ if \(lastExport\) shell\.showItemInFolder\(lastExport\); return !!lastExport; \}\)/.test(main), "only lastExport");
+  // (Round r37, changed on purpose: through the bridge's one way in, which lets no argument through)
+  assert.ok(/\nhandle\("file:show-saved", "", \(\) => \{ if \(lastExport\) shell\.showItemInFolder\(lastExport\); return !!lastExport; \}\)/.test(main), "only lastExport");
   assert.ok(/showSaved: \(\) => ipcRenderer\.invoke\("file:show-saved"\)/.test(pre), "no argument passes from the page");
 });
 

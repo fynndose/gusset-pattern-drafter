@@ -55,7 +55,8 @@ test("r32 / 1: the shell: the splash made as soon as the old folder is brought o
   // (POST8 batch 0o: a check's run shows it without the focus, TEST_WIN; a person's start shows it as before, in the same moment)
   assert.ok(/else if \(!TEST_WIN && !w\.isVisible\(\)\) w\.show\(\);\s*if \(splash\) splash\.destroy\(\);/.test(up), "shown and closed together: " + up);
   assert.ok(/Math\.max\(0, SPLASH_MIN - \(Date\.now\(\) - splashAt\)\)/.test(up) && /if \(late\) w\.webContents\.send\("start-late", SPLASH_LATE\/1000\)/.test(up));
-  assert.ok(/const ready = \(e\) => \{ if \(e\.sender !== w\.webContents\) return; ipcMain\.removeListener\("app:ready", ready\); clearTimeout\(late\);/.test(MAIN), "only its own page, once");
+  // (Round r37, changed on purpose: the sender judged as every message's is: the window, its main frame, the page's address)
+  assert.ok(/const ready = \(e, \.\.\.args\) => \{ if \(whyNot\(e, "", args\)\) return; ipcMain\.removeListener\("app:ready", ready\); clearTimeout\(late\);/.test(MAIN), "only its own page, once");
   assert.ok(/const w = win, late = setTimeout\(\(\) => pageUp\(w, true\), SPLASH_LATE\);/.test(MAIN));
   assert.ok(!/ready-to-show", up/.test(MAIN), "not at its first paint");
   assert.ok(PRE.includes('ready: () => ipcRenderer.send("app:ready"),') && PRE.includes('onStartLate: (f) => ipcRenderer.on("start-late", (e, s) => f(s)),'));
@@ -219,7 +220,8 @@ test("r32 / 3: the browser: a particle distance under 10 mm is the desktop app's
     if (box()) { app.ev("modalPick")("get"); out.opened = opened.slice(); }
     app.ev("closeModal")();
     app.ev("setDensity")(12); out.ok = [app.ev("S.cloth.res"), box() && box().title];
-    let hint = null; app.answer = (t, f, o) => { hint = o.hint; return null; };
+    // (Round r37, changed on purpose: a hint is text; the lock line is asked for with resLock and numDialog() adds it)
+    let hint = null; app.answer = (t, f, o) => { hint = o.hint + (o.resLock ? app.ev("resLockHint")() : ""); return null; };
     app.ev("densityDialog")(); out.hints = [hint]; app.ev("hiResDialog")(); out.hints.push(hint); app.ev("simSettingsDialog")(); out.hints.push(hint);
     return out;` }).result;
   const b = run(false);

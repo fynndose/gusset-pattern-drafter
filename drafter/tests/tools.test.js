@@ -77,8 +77,11 @@ test("the page: no embedded bitmaps, the registry loads before the app and three
   assert.ok(!/data:image\/png/.test(html), "no embedded bitmaps");
   // (Round desk-1: config.js, the version and the feedback link, and examples/examples.js, File ▸ Open Example, before the app)
   // (Round r24: the start-up splash's few lines, inline before them, are no file)
-  assert.ok(scripts[0].src === null && /gussetSplashEnd/.test(scripts[0].code), "the splash's script first");
-  assert.deepStrictEqual(scripts.filter(s => s.src).map(s => s.src), ["drafter-tools.js", "drafter-sim.js", "zprj-import.js", "config.js", "blocks/blocks.js", "examples/examples.js", "pattern-drafter.js", "vendor/three.min.js", "vendor/three-loaders.js"]);
+  // (Round r37, changed on purpose: they are splash-end.js, as the Content-Security-Policy runs no script written into the page)
+  assert.ok(scripts[0].src === "splash-end.js" && /gussetSplashEnd/.test(scripts[0].code), "the splash's script first");
+  assert.ok(scripts.every(s => s.src), "no script written into the page");
+  // (Round r37: safe-html.js, the one escaper, before everything that builds markup)
+  assert.deepStrictEqual(scripts.filter(s => s.src).map(s => s.src), ["splash-end.js", "safe-html.js", "drafter-tools.js", "drafter-sim.js", "zprj-import.js", "config.js", "blocks/blocks.js", "examples/examples.js", "pattern-drafter.js", "vendor/three.min.js", "vendor/three-loaders.js"]);
   assert.ok(appSource().includes("TOOL_REGISTRY"), "the harness still finds the app script");
   assert.ok(!/<\/(body|html|head|script)/i.test(fs.readFileSync(path.join(__dirname, "..", "drafter-tools.js"), "utf8")));
   for (const id of ["rail", "rail3d", "stage3d", "pane2d", "pane3d", "s-lay-3d", "s-lay-both", "s-lay-2d", "s-unbuilt"]) assert.ok(html.includes('id="' + id + '"'), id);

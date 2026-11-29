@@ -36,7 +36,7 @@ const DOC = `
   const at = (x, y) => app.toS({ x, y });
   // (Round r20 / 10: a long menu has a search field at its top, not a row: left out here; Round BETA8-1 / L, on purpose: so are the
   // pattern menu's tabs under it, which beta8 / L checks)
-  const words = (el) => el.children.filter(c => c.className !== "msearch" && c.className !== "mtabs").map(c => c.className === "sep" ? "—" : c.className === "hd" ? "# " + (c.textContent || c.innerHTML) : c.innerHTML.replace(/<span class="k">(.*?)<.span>/, (m, k) => k ? " [" + k + "]" : "").replace(/<[^>]*>/g, ""));
+  const words = (el) => el.children.filter(c => c.className !== "msearch" && c.className !== "mtabs").map(c => c.className === "sep" ? "—" : c.className === "hd" ? "# " + (c.textContent || c.innerHTML) : c.innerHTML.replace(/<span class="k">(.*?)<.span>/, (m, k) => k ? " [" + k + "]" : "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&"));      // (Round r37, on purpose: a row's name is escaped in its markup, so its & is read back)
   const rows = (x, y, tool) => { const s = at(x, y), was = S.tool; if (tool) app.setTool(tool); app.menu.children.length = 0; app.showMenu({ clientX: s.x, clientY: s.y }); if (tool) app.setTool(was); return words(app.menu); };
   const sub = (name) => { app.menu.children.find(c => c.innerHTML.includes("<span>" + name + "</span>")).onclick({ stopPropagation() {} }); const subs = app.ev("menuSubs"); return words(subs[subs.length - 1]); };
 `;

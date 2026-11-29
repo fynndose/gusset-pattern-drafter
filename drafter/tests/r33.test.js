@@ -223,7 +223,7 @@ test("r33 / 6: Trace in Line mode offers Cut, Cut & Sew and Convert to Hole on a
   const sb = REG.tools.find(t => t.id === "seamless_blocking");
   assert.ok(sb.group !== "internal" && REG.tools.filter(t => t.group === sb.group).length === 1, "Seamless Blocking alone in its slot");
   const o = boot({ script: DOC + `
-    const rows = (x, y) => { app.menu.children.length = 0; const s = at(x, y); app.showMenu({ clientX: s.x, clientY: s.y }); return app.menu.children.map(c => c.innerHTML.replace(/<span class="k">.*$/, "").replace(/<[^>]+>/g, "").trim()).filter(Boolean); };
+    const rows = (x, y) => { app.menu.children.length = 0; const s = at(x, y); app.showMenu({ clientX: s.x, clientY: s.y }); return app.menu.children.map(c => c.innerHTML.replace(/<span class="k">.*$/, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim()).filter(Boolean); };      // (Round r37, on purpose: a row's name is escaped in its markup, so its & is read back)
     // a closed internal shape traced from internal lines, and an open line, on A
     app.addChild(A, "internals", app.mkShape([{x:40,y:40},{x:120,y:40},{x:120,y:120},{x:40,y:120}], true));
     app.addChild(A, "internals", app.mkShape([{x:20,y:300},{x:180,y:300}], false)); app.commit();

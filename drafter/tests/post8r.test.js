@@ -16,7 +16,8 @@ const test = (name, fn) => T.push({ name, fn });
 
 // the overlay's script on a stand-in page whose timers can come early (as a real one may by a fraction of a millisecond)
 function overlay(early) {
-  const code = pageScripts(pageHTML()).find(s => !s.src && /gussetSplashEnd/.test(s.code)).code;
+  // (Round r37, changed on purpose: the lines are a file of their own, for the Content-Security-Policy)
+  const code = pageScripts(pageHTML()).find(s => s.src === "splash-end.js").code;
   const timers = [], marks = [];
   let now = 0;
   const el = { className: "", parentNode: { removeChild: () => { el.parentNode = null; } }, addEventListener: () => {} };

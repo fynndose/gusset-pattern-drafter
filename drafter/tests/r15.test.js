@@ -372,7 +372,7 @@ test("r15 / 9: the Pleat tool: picking it opens nothing; two points on the outli
 test("r15 / 10: the right-click menus the check videos showed (an internal line, the empty window, a locked pattern, a measurement, an annotation, a punch mark), ours under More ▸; Edit ▸ Context Menu ▸; a display list closes as the pointer leaves it; the library drops from its button; Export PDF's box; a 3D state opens with a double-click", () => {
   const o = boot({ script: DOC + `
     const rows = (x, y, tool) => { if (tool) app.setTool(tool); app.menu.children.length = 0; const s = at(x, y); app.showMenu({ clientX: s.x, clientY: s.y });
-      return app.menu.children.map(c => c.className === "msep" || /sep/.test(c.className || "") ? "|" : c.innerHTML.replace(/<span class="k">.*$/, "").replace(/<[^>]+>/g, "").trim()).filter(t => t !== ""); };
+      return app.menu.children.map(c => c.className === "msep" || /sep/.test(c.className || "") ? "|" : c.innerHTML.replace(/<span class="k">.*$/, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim()).filter(t => t !== ""); };      // (Round r37, on purpose: a row's name is escaped in its markup, so its & is read back)
     const L = app.mkShape([{x:100,y:50},{x:100,y:350}], false); app.addChild(A, "internals", L); app.commit();
     out.internal = rows(100, 200, "edit_pattern");
     out.empty = rows(900, 800, "edit_pattern");

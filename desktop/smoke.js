@@ -245,7 +245,8 @@ async function run(win) {
     assert.ok(!fs.existsSync(autosave), "an opened file is not unsaved work");
   });
   await check("a file from a second launch (double-click) opens in the running window: a version 12 file, read back as it was saved", async () => {
-    app.emit("second-instance", {}, ["Gusset.exe", "--some-flag", A]);
+    // (Round r38: a second launch's command line as this run's has it: run from source, the app Electron runs comes first, which is no file handed over)
+    app.emit("second-instance", {}, [process.execPath, ...(process.defaultApp ? [__filename] : []), "--some-flag", A]);
     await until("a.pdraft in the title", () => win.getTitle().startsWith("a.pdraft"));
     assert.deepStrictEqual(await js("[drafterDebug().S.pieces[0].name, document.getElementById('s-save').textContent]"), ["Front bodice", "SAVED"]);
     // saved again without a change: the same bytes
@@ -257,11 +258,21 @@ async function run(win) {
     assert.ok(was.equals(fs.readFileSync(A)), "save, reopen, save: identical bytes; differing: " + where.join(" ;; "));
   });
   await check("Recent lists both files and opens the one clicked", async () => {
-    await js("document.getElementById('recent').click()");
-    const items = await until("the recent menu", () => js("(() => { const m = document.getElementById('menu'); return m.style.display === 'block' && [...m.querySelectorAll('.mi')].map(x => x.textContent); })()"));
-    assert.deepStrictEqual(items, ["a.pdraft", "b.json"]);
-    await js("document.querySelectorAll('#menu .mi')[1].click()");
-    await until("b.json in the title", () => win.getTitle().startsWith("b.json"));
+    // (Round r37, changed on purpose: the menu is the shell's own, from its own list; the page is told only what was picked in it)
+    const popup = Menu.prototype.popup;
+    let items = null;
+    Menu.prototype.popup = function (o) {
+      items = this.items.filter(i => i.enabled).map(i => i.label);
+      const b = this.items.find(i => i.label === "b.json");
+      if (b) b.click();
+      if (o && o.callback) o.callback();
+    };
+    try {
+      await js("document.getElementById('recent').click()");
+      await until("the recent menu", () => items);
+      assert.deepStrictEqual(items, ["a.pdraft", "b.json"]);
+      await until("b.json in the title", () => win.getTitle().startsWith("b.json"));
+    } finally { Menu.prototype.popup = popup; }
   });
   await check("a version 11 .pdraft opened and saved: the original is kept beside it as <name>.v11.pdraft, without a dialog, once", async () => {
     const old = path.join(tmp, "old.pdraft"), kept = path.join(tmp, "old.v11.pdraft"), d = docOf(A);
@@ -355,6 +366,59 @@ async function run(win) {
     await sleep(400);
     assert.ok(wc.getURL().endsWith("pattern-drafter.html"), wc.getURL());
   });
+  /* (Round r37) the shell trusts nothing the page says: paths, arguments, windows, requests */
+  await check("(r37) the shell: a path no person picked is neither written, read nor shown, arguments are checked, no program is written, and what is refused is logged", async () => {
+    const other = path.join(tmp, "not-picked.pdraft"), q = JSON.stringify(other), tell = (code) => js(code + ".then(r => JSON.stringify(r), () => 'refused')");
+    fs.writeFileSync(other, "untouched");
+    assert.deepStrictEqual(JSON.parse(await tell("desktop.save(" + q + ", 'changed')")), { ask: true }, "Save asks where instead");
+    assert.strictEqual(fs.readFileSync(other, "utf8"), "untouched");
+    assert.strictEqual(await tell("desktop.showFile(" + q + ")"), "false");
+    assert.strictEqual(await tell("desktop.pngBeside(" + q + ", new Uint8Array([137,80,78,71,13,10,26,10]))"), "refused");
+    assert.ok(!fs.existsSync(path.join(tmp, "not-picked.png")));
+    assert.strictEqual(await tell("desktop.avatar.read(" + q + ")"), "refused");
+    assert.strictEqual(await tell("desktop.libFolders.read('000000000000', 'not-picked.pdraft')"), "refused");
+    assert.strictEqual(await tell("desktop.save({ path: " + q + " }, 'changed')"), "refused", "a path that is no text");
+    assert.strictEqual(await tell("desktop.copyText({})"), "refused", "text that is no text");
+    assert.deepStrictEqual(await js("[typeof desktop.openRecent, typeof desktop.recent]"), ["undefined", "undefined"], "no list of paths, none opened by path");
+    assert.strictEqual(await js("(() => { try { desktop.store.setItem('pdraft:../../escaped', 'x'); return 'written'; } catch (e) { return 'refused'; } })()"), "refused");
+    const was = saveTo, program = path.join(tmp, "export.cmd");
+    saveTo = program;
+    try { assert.strictEqual(await tell("desktop.exportFile('export.txt', 'echo')"), "refused"); } finally { saveTo = was; }
+    assert.ok(!fs.existsSync(program), "no program written");
+    assert.ok(/file:save: not a pattern file picked in this session/.test(fs.readFileSync(path.join(data, "refused.log"), "utf8")), "logged in the data folder");
+  });
+  await check("(r37) the page: no other window, no navigation, the program's site alone in the system's browser; no file outside the program, no permission, no text run as code", async () => {
+    const count = BrowserWindow.getAllWindows().length, n = opened.length, url = wc.getURL();
+    for (const u of ["https://example.com/", "http://gussetdrafter.com/", "file:///" + A.replace(/\\/g, "/"), "about:blank"]) assert.strictEqual(await js("window.open(" + JSON.stringify(u) + ") === null"), true, u);
+    await js("location.assign('https://example.com/'); 0"); await sleep(300);
+    assert.strictEqual(wc.getURL(), url, "left where it is"); assert.strictEqual(BrowserWindow.getAllWindows().length, count, "no window"); assert.strictEqual(opened.length, n, "nothing opened outside");
+    await js("window.open('https://gussetdrafter.com/download'); 0");
+    await until("the program's own site in the browser", () => opened.length > n);
+    assert.strictEqual(opened[n], "https://gussetdrafter.com/download");
+    opened.splice(n);
+    const pic = path.join(tmp, "outside.svg");
+    fs.writeFileSync(pic, '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
+    const load = (u) => js("new Promise(r => { const i = new Image(); i.onload = () => r('loaded'); i.onerror = () => r('blocked'); i.src = " + JSON.stringify(u) + "; })");
+    assert.strictEqual(await load("assets/brand/gusset-mark.svg"), "loaded", "the program's own file");
+    assert.strictEqual(await load("file:///" + pic.replace(/\\/g, "/")), "blocked", "a file outside the program");
+    assert.strictEqual(await js("new Promise(r => setTimeout(() => { try { (0, eval)('1'); r('ran'); } catch (e) { r(e.name); } }, 20))"), "EvalError");
+    assert.notStrictEqual(await js("Notification.requestPermission()"), "granted");
+  });
+  await check("(r37) a PDF's sheets fetch no file of the disk: a picture inside them prints, one named by its path does not", async () => {
+    const png = path.join(__dirname, "icons", "png", "64x64.png"), was = saveTo;
+    if (!fs.existsSync(png)) return;
+    const made = async (src, name) => {
+      saveTo = path.join(tmp, name);
+      await js("desktop.pdf('sheets.pdf', " + JSON.stringify('<!doctype html><p>sheet</p><img src="' + src + '">') + ")");
+      // (the picture's own 64 pixels: one that did not load prints Chromium's broken-picture mark, a smaller one)
+      const pdf = fs.readFileSync(saveTo).toString("latin1"), sizes = [...pdf.matchAll(/\/Width\s+(\d+)/g)].map(m => m[1]);
+      return sizes.includes("64");
+    };
+    try {
+      assert.strictEqual(await made(require("electron").nativeImage.createFromPath(png).toDataURL(), "inside.pdf"), true, "a picture inside the sheets");
+      assert.strictEqual(await made("file:///" + png.replace(/\\/g, "/"), "outside.pdf"), false, "a picture by its path");
+    } finally { saveTo = was; }
+  });
   await check("the avatar bridge hands over a picked file's bytes, opens it again later, and no other file", async () => {
     const fbx = path.join(tmp, "body.fbx"), was = openFrom;
     fs.writeFileSync(fbx, Buffer.from([75, 97, 121, 100, 97, 114, 97, 0, 1, 2, 3]));
@@ -434,7 +498,7 @@ async function run(win) {
     // the wheel, turned forward (away from the hand)
     wc.sendInputEvent({ type: "mouseMove", x: at[0], y: at[1] }); await sleep(60);
     wc.sendInputEvent({ type: "mouseWheel", x: at[0], y: at[1], deltaX: 0, deltaY: 120 }); await sleep(150);
-    assert.ok((await cam())[1] < c3[1], "3D: forward zooms in: " + c3 + " -> " + (await cam()) + " " + JSON.stringify(await js("drafterDebug().run('(() => ERRLOG)')")));
+    assert.ok((await cam())[1] < c3[1], "3D: forward zooms in: " + c3 + " -> " + (await cam()) + " " + JSON.stringify(await js("drafterDebug().run('ERRLOG')")));
     // the view keys, with the pointer over the 3D window
     await key("6"); assert.ok(Math.abs((await cam())[0] - Math.PI/2) < 1e-9, "6 is Left: the camera at the avatar's left");
     await key("4"); assert.ok(Math.abs((await cam())[0] + Math.PI/2) < 1e-9, "4 is Right");
@@ -554,7 +618,7 @@ async function run(win) {
     const y0 = await js("(() => { const d = drafterDebug(), it = [...d.G3.items.values()][0]; return it ? it.X[1] : null; })()");
     assert.ok(Number.isFinite(y0), "there is cloth to simulate");
     await js("window.__frames = 0; (function tick() { window.__frames++; requestAnimationFrame(tick); })(); drafterDebug().simStart(); 0");
-    await until("frames from the worker", () => js("drafterDebug().SIM.tick > 10"), 15000).catch(async (e) => { throw new Error(e.message + " " + JSON.stringify(await js("({ on: drafterDebug().SIM.on, tick: drafterDebug().SIM.tick, err: drafterDebug().run('(() => ERRLOG)'), note: document.getElementById('note3d').textContent, items: drafterDebug().G3.items.size })"))); });
+    await until("frames from the worker", () => js("drafterDebug().SIM.tick > 10"), 15000).catch(async (e) => { throw new Error(e.message + " " + JSON.stringify(await js("({ on: drafterDebug().SIM.on, tick: drafterDebug().SIM.tick, err: drafterDebug().run('ERRLOG'), note: document.getElementById('note3d').textContent, items: drafterDebug().G3.items.size })"))); });
     const st = await js("(() => { const d = drafterDebug(), its = [...d.G3.items.values()], it = its[0]; let moved = 0; its.forEach((t, k) => { for (let i = 0; i < t.X.length; i++) moved = Math.max(moved, Math.abs(t.X[i] - window.__X0[k][i])); }); return { remote: !!d.SIM.sim.remote, worker: !!d.SIM.wk, moved, draped: it.draped, note: document.getElementById('note3d').textContent, frames: window.__frames }; })()");
     assert.strictEqual(st.remote, true, "the solver is not in the page"); assert.strictEqual(st.worker, true);
     assert.ok(st.moved > 1, "the cloth has moved: " + st.moved + " mm at most"); assert.strictEqual(st.draped, true);
@@ -832,7 +896,8 @@ async function run(win) {
     for (const b of boxes) assert.ok(Math.abs(b[0] - 210/25.4*72) < 0.5 && Math.abs(b[1] - 297/25.4*72) < 0.5, "page is " + b.join(" × ") + " pt");
     // and laid out by Chromium, the 50 mm check line measures 50 mm (96 CSS px = 1 in)
     const f = path.join(tmp, "print.html"); fs.writeFileSync(f, p.html);
-    const w = new BrowserWindow({ show: false }); await w.loadFile(f);
+    // (Round r37: in a session of the check's own: the app's answers for the program's files alone)
+    const w = new BrowserWindow({ show: false, webPreferences: { partition: "smoke-measure" } }); await w.loadFile(f);
     const m = await w.webContents.executeJavaScript(`(() => {
       const mm = (px) => px/96*25.4, pg = document.querySelector("svg.page").getBoundingClientRect();
       const line = [...document.querySelectorAll("svg.page > path")].find(x => / h 50 m 0 -2 v 4 /.test(x.getAttribute("d"))).getBoundingClientRect();
@@ -862,6 +927,39 @@ async function run(win) {
     await until("the page", () => js("typeof drafterDebug === 'function' && drafterDebug().S.ui && 1").catch(() => false));
     await sleep(800);
     assert.deepStrictEqual(await js("[!!document.getElementById('modal'), localStorage.getItem('pdraft:welcome'), drafterDebug().S.pieces.length]"), [false, "off", 0]);
+  });
+  await check("(r38) several files from a second launch, and a Mac's open-file events of one drop, are taken as several files dropped on the window: the first project opened with its path, every DXF imported with one box, one summary naming each file", async () => {
+    const dx = out("p.dxf"), dx2 = out("p2.dxf"), note = out("notes.txt"), rel = path.basename(dx2);
+    fs.copyFileSync(dx, dx2); fs.writeFileSync(note, "not a pattern");
+    const box = () => js("(() => { const m = document.getElementById('modal'), d = document.getElementById('dlg'); return m ? ['modal', m.querySelector('.dt').textContent, m.textContent] : d.style.display === 'block' ? ['dlg', d.querySelector('.dt').textContent] : null; })()");
+    // answers the questions on the way (unsaved work: Don't Save; the DXF box: OK) until the summary is up; returns its title and text
+    const toSummary = async () => {
+      for (let k = 0; k < 6; k++) {
+        const b = await until("a box", box);
+        if (b[0] === "modal" && /^(Dropped Files|Imported DXF Files)$/.test(b[1])) return b.slice(1);
+        if (b[0] === "modal") await answerUnsaved(); else await js("document.getElementById('dlg-ok').click(); 0");
+        await sleep(200);
+      }
+      throw new Error("no summary");
+    };
+    const n0 = await js("drafterDebug().S.pieces.length");
+    // a second launch: a switch, the two projects, the two DXF (one of them named relative to the launch's folder) and a text file
+    app.emit("second-instance", {}, [process.execPath, ...(process.defaultApp ? [__filename] : []), "--some-flag", A, dx, B, rel, note], path.dirname(dx2));
+    const [title, text] = await toSummary();
+    assert.strictEqual(title, "Dropped Files");
+    for (const want of ["a.pdraft: opened", "p.dxf: 1 pattern imported", "b.json: not opened: only one project at a time", "p2.dxf: 1 pattern imported", "notes.txt: not opened: not a pattern file", "Imported 2 of 2 DXF files"])
+      assert.ok(text.includes(want), want + " in: " + text);
+    assert.ok(win.getTitle().startsWith("a.pdraft"), "the opened project is the document's file: " + win.getTitle());
+    assert.ok(await js("drafterDebug().S.pieces.length") > n0);
+    await js("document.querySelector('#modal .btn').click(); 0");
+    // a Mac: one event a file, gathered into one hand-over
+    const before = await js("drafterDebug().S.pieces.length");
+    for (const f of [dx, dx2]) app.emit("open-file", { preventDefault() {} }, f);
+    const [t2, x2] = await toSummary();
+    assert.strictEqual(t2, "Imported DXF Files");
+    assert.ok(x2.includes("Imported 2 of 2 DXF files"), x2);
+    assert.strictEqual(await js("drafterDebug().S.pieces.length"), before + 2);
+    await js("document.querySelector('#modal .btn').click(); drafterDebug().run('markClean'); 0");
   });
 }
 
